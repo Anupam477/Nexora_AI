@@ -19,7 +19,7 @@ class RegisterRequest(BaseModel):
         """Trim surrounding whitespace and reject blank names."""
         cleaned = value.strip()
         if len(cleaned) < 2:
-            raise ValueError("Full name kam se kam 2 characters ka hona chahiye.")
+            raise ValueError("Full name must be at least 2 characters.")
         return cleaned
 
     @field_validator("password")
@@ -28,7 +28,7 @@ class RegisterRequest(BaseModel):
         """Ensure password contains at least one letter and one digit."""
         if not any(ch.isalpha() for ch in value) or not any(ch.isdigit() for ch in value):
             raise ValueError(
-                "Password mein kam se kam ek letter aur ek number hona chahiye."
+                "Password must contain at least one letter and one number."
             )
         return value
 
@@ -72,7 +72,7 @@ class UpdateProfileRequest(BaseModel):
     def clean_name(cls, value: str) -> str:
         cleaned = value.strip()
         if len(cleaned) < 2:
-            raise ValueError("Full name kam se kam 2 characters ka hona chahiye.")
+            raise ValueError("Full name must be at least 2 characters.")
         return cleaned
 
 

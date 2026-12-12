@@ -90,7 +90,7 @@ export function AdminView() {
       setError(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Admin data load nahi ho paaya."
+        err instanceof ApiError ? err.message : "Failed to load admin data."
       );
     } finally {
       setLoading(false);
@@ -120,7 +120,7 @@ export function AdminView() {
       } catch (err) {
         if (active) {
           setError(
-            err instanceof ApiError ? err.message : "Admin data load nahi ho paaya."
+            err instanceof ApiError ? err.message : "Failed to load admin data."
           );
         }
       } finally {
@@ -145,9 +145,9 @@ export function AdminView() {
               Admin Access Required
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
-              Aapka current role <code className="font-mono">{currentUser.role}</code>{" "}
-              hai. Admin Panel sirf <code className="font-mono">admin</code> role
-              users ke liye accessible hai.
+              Your current role is <code className="font-mono">{currentUser.role}</code>.
+              The Admin Panel is restricted to <code className="font-mono">admin</code>{" "}
+              role users only.
             </p>
           </div>
           <Link
@@ -172,7 +172,7 @@ export function AdminView() {
       setOverview(ov);
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : "Role update nahi ho paaya."
+        err instanceof ApiError ? err.message : "Failed to update user role."
       );
     }
   };
@@ -186,7 +186,7 @@ export function AdminView() {
       setOverview(ov);
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : "Status update nahi ho paaya."
+        err instanceof ApiError ? err.message : "Failed to update user status."
       );
     }
   };
@@ -207,7 +207,7 @@ export function AdminView() {
       await loadAll();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : "Permission grant fail hui."
+        err instanceof ApiError ? err.message : "Failed to grant permission."
       );
     } finally {
       setGranting(false);
@@ -221,7 +221,7 @@ export function AdminView() {
       await loadAll();
     } catch (err) {
       setActionError(
-        err instanceof ApiError ? err.message : "Permission revoke fail hui."
+        err instanceof ApiError ? err.message : "Failed to revoke permission."
       );
     }
   };
@@ -438,7 +438,7 @@ export function AdminView() {
               <EmptyState
                 icon={FileText}
                 title="No Workspace Documents"
-                description="Workspace users ke upload kiye gaye sabhi documents yahan audit ke liye dikhenge."
+                description="All documents uploaded by workspace users appear here for administrative auditing."
               />
             ) : (
               <div className="space-y-3">
@@ -487,7 +487,7 @@ export function AdminView() {
             <EmptyState
               icon={KeyRound}
               title="No Shared Permissions"
-              description="Abhi sabhi documents private hain. Documents tab se kisi bhi file par access assign karein."
+              description="All workspace documents are currently private. Assign sharing access from the Documents tab."
             />
           ) : (
             <div className="space-y-3">
@@ -530,7 +530,7 @@ export function AdminView() {
         open={Boolean(grantDoc)}
         onClose={() => setGrantDoc(null)}
         title={grantDoc ? `Assign Access: ${grantDoc.filename}` : "Grant Access"}
-        description="Admin override se kisi bhi active user ko viewer ya editor access dein."
+        description="Assign viewer or editor access to any active user via admin override."
       >
         <form onSubmit={handleGrantSubmit} className="space-y-4">
           <FormField id="admin-grant-email" label="Target User Email">

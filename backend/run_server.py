@@ -35,7 +35,7 @@ def main() -> None:
         if sock is not None
     ]
     if not sockets:
-        raise RuntimeError("Port 8000 already busy hai; pehle purana backend band karein.")
+        raise RuntimeError("Port 8000 is already in use; stop the existing backend process first.")
 
     config = uvicorn.Config("app.main:app", host="127.0.0.1", port=8000)
     server = uvicorn.Server(config)

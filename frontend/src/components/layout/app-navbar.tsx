@@ -53,6 +53,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
   }, []);
 
   const filteredItems = NAV_ITEMS.filter((item) => {
+    if (item.adminOnly && user?.role !== "admin") return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -149,7 +150,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
           setQuery("");
         }}
         title="Quick Navigation"
-        description="Kisi bhi Nexora AI module par instantly jump karne ke liye type karein."
+        description="Type to jump instantly to any Nexora AI workspace module."
       >
         <div className="space-y-3">
           <Input

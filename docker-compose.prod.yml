@@ -1,6 +1,6 @@
 # Nexora AI — Full-Stack Production Docker Compose (PostgreSQL + Backend + Frontend)
-# Local sirf DB chalane ke liye existing docker-compose.yml use karein.
-# Full production stack start karne ke liye:
+# Use docker-compose.yml when running only the local development database.
+# Start the full production stack with:
 #   docker compose -f docker-compose.prod.yml up -d --build
 
 services:

@@ -2,6 +2,7 @@
 
 from io import BytesIO
 from pathlib import Path
+import uuid
 
 import numpy as np
 import pytest
@@ -17,6 +18,8 @@ from app.core.config import get_settings
 from app.core.database import Base, get_db, get_session_factory
 from app.main import app
 from app.rag.embeddings import l2_normalize
+from app.rag.retriever import RetrievedChunk
+from app.services.chat_service import _extract_cited_answer_and_citations
 
 
 class ChatTopicEmbedder:
@@ -208,3 +211,82 @@ def test_conversation_management_and_user_isolation(chat_env) -> None:
     # Owner deletes cleanly
     assert client.delete(f"/api/v1/chat/conversations/{convo_id}", headers=headers_a).status_code == 200
     assert client.get(f"/api/v1/chat/conversations/{convo_id}", headers=headers_a).status_code == 404
+
+
+def test_citation_filtering_and_renumbering() -> None:
+    """Only cited chunks should be stored as citations and labels must stay sequential."""
+    doc_id = uuid.uuid4()
+    chunks = [
+        RetrievedChunk(
+            chunk_id=uuid.uuid4(),
+            document_id=doc_id,
+            document_title="Q4 Report",
+            filename="report.pdf",
+            file_type="pdf",
+            chunk_index=0,
+            page_number=1,
+            sheet_name=None,
+            content="APAC grew fastest at 41% YoY.",
+            similarity_score=0.91,
+        ),
+        RetrievedChunk(
+            chunk_id=uuid.uuid4(),
+            document_id=doc_id,
+            document_title="Q4 Report",
+            filename="report.pdf",
+            file_type="pdf",
+            chunk_index=1,
+            page_number=2,
+            sheet_name=None,
+            content="Infrastructure uses pgvector.",
+            similarity_score=0.57,
+        ),
+        RetrievedChunk(
+            chunk_id=uuid.uuid4(),
+            document_id=doc_id,
+            document_title="Q4 Report",
+            filename="report.pdf",
+            file_type="pdf",
+            chunk_index=2,
+            page_number=3,
+            sheet_name=None,
+            content="R&D budget is 6.2M.",
+            similarity_score=0.49,
+        ),
+    ]
+
+    # 1. Single [S1] cited out of 3 -> drops uncited Page 2 & Page 3
+    text1, cits1, grounded1 = _extract_cited_answer_and_citations(
+        "APAC grew fastest at 41% YoY [S1].", chunks
+    )
+    assert grounded1 is True
+    assert text1 == "APAC grew fastest at 41% YoY [S1]."
+    assert len(cits1) == 1
+    assert cits1[0]["citation_label"] == "S1"
+    assert cits1[0]["page_number"] == 1
+
+    # 2. Only [S3] cited -> renumbers cleanly to [S1] in both text and citation metadata
+    text2, cits2, grounded2 = _extract_cited_answer_and_citations(
+        "The total approved budget is $6.2M [S3].", chunks
+    )
+    assert grounded2 is True
+    assert text2 == "The total approved budget is $6.2M [S1]."
+    assert len(cits2) == 1
+    assert cits2[0]["citation_label"] == "S1"
+    assert cits2[0]["page_number"] == 3
+
+    # 3. Grouped bracket [S1, S3] -> renumbers cleanly to [S1, S2]
+    text3, cits3, grounded3 = _extract_cited_answer_and_citations(
+        "Summary combines growth and budget [S1, S3].", chunks
+    )
+    assert grounded3 is True
+    assert text3 == "Summary combines growth and budget [S1, S2]."
+    assert [c["page_number"] for c in cits3] == [1, 3]
+    assert [c["citation_label"] for c in cits3] == ["S1", "S2"]
+
+    # 4. Out-of-context refusal with retrieved chunks -> marks ungrounded with empty citations
+    _, cits4, grounded4 = _extract_cited_answer_and_citations(
+        "I could not find this information in your selected documents.", chunks
+    )
+    assert grounded4 is False
+    assert cits4 == []

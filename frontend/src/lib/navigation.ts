@@ -17,11 +17,12 @@ export interface NavItem {
   section: "workspace" | "system";
   phaseLabel: string;
   description: string;
+  adminOnly?: boolean;
 }
 
 /**
- * Nexora AI workspace ke sabhi navigation routes ek hi jagah define hain,
- * taaki Sidebar, Navbar Command Search, aur Mobile Drawer sync rahein.
+ * All Nexora AI workspace navigation routes defined in one place
+ * so Sidebar, Navbar Command Search, and Mobile Drawer stay in sync.
  */
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -79,6 +80,7 @@ export const NAV_ITEMS: NavItem[] = [
     section: "system",
     phaseLabel: "RBAC",
     description: "Manage users, roles & document-level permissions",
+    adminOnly: true,
   },
   {
     title: "System Health",

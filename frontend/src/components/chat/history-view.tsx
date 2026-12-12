@@ -52,7 +52,7 @@ export function HistoryView() {
       setError(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Chat history load nahi ho paayi."
+        err instanceof ApiError ? err.message : "Failed to load chat history."
       );
     } finally {
       setLoading(false);
@@ -68,7 +68,7 @@ export function HistoryView() {
       } catch (err) {
         if (active) {
           setError(
-            err instanceof ApiError ? err.message : "Chat history load nahi ho paayi."
+            err instanceof ApiError ? err.message : "Failed to load chat history."
           );
         }
       } finally {
@@ -106,7 +106,7 @@ export function HistoryView() {
       setDeleteTarget(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Conversation delete nahi ho paayi."
+        err instanceof ApiError ? err.message : "Failed to delete conversation."
       );
     } finally {
       setDeleting(false);
@@ -130,7 +130,7 @@ export function HistoryView() {
             <div>
               <CardTitle>Saved Conversations ({filtered.length})</CardTitle>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                Apne pichhle AI Chat threads search, rename, resume ya delete karein.
+                Search, rename, resume, or delete your previous AI Chat threads.
               </p>
             </div>
             <Link
@@ -163,7 +163,7 @@ export function HistoryView() {
             <EmptyState
               icon={History}
               title="No Conversations Yet"
-              description="AI Chat mein apna pehla sawaal poochhein — har thread yahan save ho jayega."
+              description="Ask your first question in AI Chat — every thread is automatically saved here."
               actionLabel="Open AI Chat"
               onAction={() => router.push("/chat")}
             />
@@ -260,7 +260,7 @@ export function HistoryView() {
         title="Delete Conversation?"
         description={
           deleteTarget
-            ? `"${deleteTarget.title}" aur iske saare messages permanently delete ho jayenge.`
+            ? `"${deleteTarget.title}" and all of its messages will be permanently deleted.`
             : undefined
         }
       >

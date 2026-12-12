@@ -44,8 +44,8 @@ export interface HealthResponse {
 }
 
 /**
- * Browser aur SSR dono ke liye safe API base URL resolver.
- * Localhost vs 127.0.0.1 host match karta hai taaki HttpOnly cookies hamesha kaam karein.
+ * Safe API base URL resolver for both browser and SSR contexts.
+ * Matches localhost vs 127.0.0.1 hostnames so HttpOnly cookies always work.
  */
 export function getApiBaseUrl(): string {
   const configured =

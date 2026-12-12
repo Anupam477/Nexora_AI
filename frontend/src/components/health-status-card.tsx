@@ -21,8 +21,7 @@ interface HealthState {
 }
 
 /**
- * Live system health monitor for Phase 1 verification.
- * FastAPI backend aur PostgreSQL + pgvector connection ka real-time status dikhata hai.
+ * Live system health monitor for FastAPI backend and PostgreSQL + pgvector readiness.
  */
 export function HealthStatusCard() {
   const [state, setState] = useState<HealthState>({

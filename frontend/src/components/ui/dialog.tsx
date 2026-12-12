@@ -15,8 +15,7 @@ interface DialogProps {
 }
 
 /**
- * Accessible animated modal dialog.
- * Escape key aur backdrop click par cleanly close hota hai.
+ * Accessible modal dialog that closes cleanly on Escape key or backdrop click.
  */
 export function Dialog({
   open,

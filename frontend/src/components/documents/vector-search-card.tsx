@@ -39,7 +39,7 @@ interface VectorSearchCardProps {
 
 /**
  * Advanced RAG Inspector:
- * Hybrid Search (Vector + Keyword + RRF), Reranking toggle, aur Retrieval Evaluation.
+ * Hybrid Search (Vector + Keyword + RRF), Reranking toggle, and Retrieval Evaluation.
  */
 export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
   const [activeTab, setActiveTab] = useState<"search" | "eval">("search");
@@ -60,7 +60,7 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed.length < 2) {
-      setSearchError("Search query kam se kam 2 characters ki honi chahiye.");
+      setSearchError("Search query must be at least 2 characters.");
       return;
     }
 
@@ -80,7 +80,7 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
       setSearchError(
         err instanceof ApiError
           ? err.message
-          : "Retrieval search fail hui. Backend aur GEMINI_API_KEY check karein."
+          : "Retrieval search failed. Check backend server and GEMINI_API_KEY."
       );
     } finally {
       setSearching(false);
@@ -101,7 +101,7 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
       setEvalError(
         err instanceof ApiError
           ? err.message
-          : "Retrieval evaluation run nahi ho paayi."
+          : "Failed to run retrieval evaluation."
       );
     } finally {
       setEvaluating(false);
@@ -125,8 +125,8 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
         </div>
 
         <CardDescription>
-          Hybrid Search (pgvector + PostgreSQL full-text RRF), Reranking, aur Hit@K /
-          MRR evaluation test karein.
+          Test Hybrid Search (pgvector + PostgreSQL full-text RRF), Reranking, and
+          Hit@K / MRR evaluation.
         </CardDescription>
 
         {/* Mode Switcher Tabs + Rerank Control */}
@@ -185,7 +185,7 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="e.g., Q4 revenue growth ya INV-2026-884"
+                  placeholder="e.g., Q4 revenue growth or INV-2026-884"
                   className="pl-9"
                   aria-label="Advanced retrieval search query"
                 />
@@ -255,8 +255,8 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
                   Auto-Benchmark on Indexed Documents
                 </p>
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Indexed chunks se test queries bana kar Hit Rate@5, Precision@5, aur
-                  MRR measure karta hai.
+                  Generates test queries from indexed chunks to measure Hit Rate@5,
+                  Precision@5, and MRR.
                 </p>
               </div>
               <Button

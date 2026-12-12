@@ -48,7 +48,7 @@ export function DocumentShareDialog({
           setError(
             err instanceof ApiError
               ? err.message
-              : "Permissions load nahi ho paayin."
+              : "Failed to load permissions."
           );
         }
       } finally {
@@ -83,7 +83,7 @@ export function DocumentShareDialog({
       setError(
         err instanceof ApiError
           ? err.message
-          : "Permission grant karne mein error aaya."
+          : "Failed to grant permission."
       );
     } finally {
       setSubmitting(false);
@@ -100,7 +100,7 @@ export function DocumentShareDialog({
       setError(
         err instanceof ApiError
           ? err.message
-          : "Permission revoke nahi ho paayi."
+          : "Failed to revoke permission."
       );
     }
   };
@@ -110,7 +110,7 @@ export function DocumentShareDialog({
       open={Boolean(document)}
       onClose={onClose}
       title={document ? `Share "${document.title}"` : "Document Permissions"}
-      description="Sirf selected users ko is document ka viewer ya editor access dein."
+      description="Grant viewer or editor access on this document to selected workspace users."
     >
       <div className="space-y-5">
         {error ? (
@@ -167,7 +167,7 @@ export function DocumentShareDialog({
             <LoadingState rows={2} />
           ) : permissions.length === 0 ? (
             <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--muted-foreground)]">
-              Abhi yeh document private hai — kisi ke saath share nahi kiya gaya.
+              This document is currently private — not shared with anyone yet.
             </p>
           ) : (
             <ul className="max-h-52 space-y-2 overflow-y-auto">

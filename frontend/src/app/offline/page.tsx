@@ -54,8 +54,8 @@ export default function OfflinePage() {
               </h1>
               <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">
                 {online
-                  ? "Aapka internet connection wapas aa gaya hai. Workspace load karne ke liye Retry par click karein."
-                  : "Nexora AI document search aur AI Chat ke liye active server connection zaroori hai. Security ke liye private data offline cache nahi kiya jaata."}
+                  ? "Your internet connection is restored. Click Retry to load your workspace."
+                  : "An active server connection is required for Nexora AI document search and AI Chat. Private data is never cached offline for security."}
               </p>
             </div>
 

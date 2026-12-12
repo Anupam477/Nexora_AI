@@ -1,0 +1,65 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >> endobj
+3 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj
+5 0 obj << /Length 417 >>
+stream
+BT
+/F1 12 Tf
+54 740 Td
+18 TL
+(NEXORA CLOUD TECHNOLOGIES - Q4 2026 ENTERPRISE REPORT \(PAGE 1\)) Tj
+T* (Executive Financial Summary:) Tj
+T* (1. Net Recurring Revenue \(NRR\) reached $14.8 million in Q4 2026, a 28% YoY increase.) Tj
+T* (2. Total paying enterprise organizations grew to 412 with 96.4% annual retention.) Tj
+T* (3. APAC was the fastest-growing region at 41% YoY expansion led by India & Singapore.) Tj
+ET
+endstream
+endobj
+6 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj
+7 0 obj << /Length 427 >>
+stream
+BT
+/F1 12 Tf
+54 740 Td
+18 TL
+(NEXORA AI INFRASTRUCTURE & RAG PERFORMANCE \(PAGE 2\)) Tj
+T* (Core Architecture & Benchmarks:) Tj
+T* (1. Unified vector store runs on PostgreSQL 16 + pgvector with 768-dim HNSW indexing.) Tj
+T* (2. Hybrid Search merges semantic similarity and full-text search via RRF reranking.) Tj
+T* (3. Production answers use Gemini 3.5 Flash Lite with 620 ms median latency and 98.2% citation accuracy.) Tj
+ET
+endstream
+endobj
+8 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 9 0 R /Resources << /Font << /F1 3 0 R >> >> >> endobj
+9 0 obj << /Length 449 >>
+stream
+BT
+/F1 12 Tf
+54 740 Td
+18 TL
+(FY 2027 ROADMAP & BUDGET ALLOCATION \(PAGE 3\)) Tj
+T* (Approved 2027 Budget: $6.2 million total R&D allocation:) Tj
+T* (1. 45% \($2.79M\) dedicated to Cloud Security & SOC2 Type II compliance certification.) Tj
+T* (2. 35% \($2.17M\) dedicated to Hybrid RAG retrieval quality and automated eval benchmarks.) Tj
+T* (3. 20% \($1.24M\) dedicated to Mobile PWA offline sync. Target Q2 2027 launch: Compliance Auditor.) Tj
+ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000323 00000 n 
+0000000791 00000 n 
+0000000917 00000 n 
+0000001395 00000 n 
+0000001521 00000 n 
+trailer << /Size 10 /Root 1 0 R >>
+startxref
+2021
+%%EOF

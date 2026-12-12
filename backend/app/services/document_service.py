@@ -44,7 +44,7 @@ def _get_accessible_document(
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Document nahi mila.",
+            detail="Document not found.",
         )
 
     is_owner = doc.owner_id == current_user.id
@@ -54,7 +54,7 @@ def _get_accessible_document(
     if require_owner:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Sirf document owner yeh action perform kar sakta hai.",
+            detail="Only the document owner can perform this action.",
         )
 
     perm = db.execute(
@@ -67,13 +67,13 @@ def _get_accessible_document(
     if perm is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Aapke paas is document ko access karne ki permission nahi hai.",
+            detail="You do not have permission to access this document.",
         )
 
     if require_edit and perm.access_level != "editor":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Is action ke liye editor ya owner access chahiye.",
+            detail="Editor or owner access is required for this action.",
         )
 
     return doc, False, perm.access_level
@@ -203,7 +203,7 @@ def run_document_extraction(
             doc.error_message = None
             db.commit()
 
-            # Phase 7: Extract complete hone ke baad automatic chunking + Gemini embedding indexing
+            # Automatically chunk and embed into Gemini pgvector store after extraction
             index_document_chunks(db=db, document_id=doc.id)
         except DocumentExtractionError as exc:
             db.rollback()
@@ -432,13 +432,13 @@ def grant_document_permission(
     if target_user is None or not target_user.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Is email se koi active user account nahi mila.",
+            detail="No active user account found for that email address.",
         )
 
     if target_user.id == current_user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Aap khud is document ke Owner hain — alag permission ki zaroorat nahi.",
+            detail="You already own this document — separate permission is not required.",
         )
 
     existing = db.execute(
@@ -502,7 +502,7 @@ def revoke_document_permission(
     if perm is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Permission entry nahi mili.",
+            detail="Permission entry not found.",
         )
 
     db.delete(perm)

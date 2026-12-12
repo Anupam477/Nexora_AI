@@ -37,7 +37,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Performance optimization: 1KB se bade JSON responses automatically gzip compress honge.
+# Performance optimization: automatically gzip JSON responses larger than 1 KB.
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
@@ -58,7 +58,7 @@ async def add_security_and_timing_headers(request: Request, call_next):
     return response
 
 
-# CORS middleware outermost hona chahiye taaki preflight aur errors par headers aayein.
+# Keep CORS middleware outermost so preflight and error responses include CORS headers.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -67,7 +67,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
-# Sabhi v1 endpoints /api/v1 prefix ke neeche mount honge.
+# Mount all v1 endpoints under the /api/v1 prefix.
 app.include_router(api_router, prefix="/api/v1")
 
 

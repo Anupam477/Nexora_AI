@@ -80,12 +80,12 @@ export default function UiKitPage() {
     event.preventDefault();
     const trimmed = emailInput.trim();
     if (!trimmed) {
-      setEmailError("Email required hai.");
+      setEmailError("Email is required.");
       setEmailSuccess(false);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setEmailError("Valid email format enter karein (e.g., anupam@nexora.ai).");
+      setEmailError("Please enter a valid email address (e.g., anupam@nexora.ai).");
       setEmailSuccess(false);
       return;
     }
@@ -111,8 +111,8 @@ export default function UiKitPage() {
               Nexora AI Design System Studio
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
-              Color hierarchy, typography, reusable inputs, modals, aur UI states ka
-              interactive playground.
+              Interactive playground for Nexora AI color hierarchy, typography, reusable
+              inputs, modals, and UI states.
             </p>
           </div>
           <Link
@@ -189,7 +189,7 @@ export default function UiKitPage() {
               <CardTitle>Typography Scale</CardTitle>
             </div>
             <CardDescription>
-              Plus Jakarta Sans, Inter, aur JetBrains Mono font pairing
+              Plus Jakarta Sans, Inter, and JetBrains Mono font pairing
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -229,7 +229,7 @@ export default function UiKitPage() {
           <CardHeader>
             <CardTitle>Interactive Components & Form Validation</CardTitle>
             <CardDescription>
-              Buttons, badges, dialog modal, aur input error state check karein
+              Test buttons, badges, dialog modal, and input validation error state
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -270,7 +270,7 @@ export default function UiKitPage() {
               <FormField
                 id="demo-email"
                 label="Form Input Validation Check"
-                hint="Empty ya invalid email submit karke error state dekhein."
+                hint="Submit an empty or invalid email to preview the validation error state."
                 error={emailError}
               >
                 <div className="flex gap-2">
@@ -304,7 +304,7 @@ export default function UiKitPage() {
             <div>
               <CardTitle>Reusable UI State Views</CardTitle>
               <CardDescription>
-                Loading, Empty, aur Error states har module mein reuse honge
+                Loading, Empty, and Error states reused across every workspace module
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -328,7 +328,7 @@ export default function UiKitPage() {
               <EmptyState
                 icon={FileText}
                 title="No Documents Indexed Yet"
-                description="Phase 6 mein PDF, DOCX aur Excel files upload karne par woh yahan dikhengi."
+                description="Upload PDF, DOCX, and Excel files in the Documents workspace to see them listed here."
                 actionLabel="Reset Preview"
                 onAction={() => setStateMode("ready")}
               />
@@ -346,8 +346,8 @@ export default function UiKitPage() {
                   UI Foundation Ready
                 </p>
                 <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-                  Upar diye buttons (`Loading`, `Empty`, `Error`) click karke aap sabhi
-                  reusable states live verify kar sakte hain.
+                  Click the buttons above (`Loading`, `Empty`, `Error`) to preview all
+                  reusable states live.
                 </p>
               </div>
             ) : null}
@@ -359,12 +359,12 @@ export default function UiKitPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Reusable Nexora Dialog"
-        description="Yeh accessible modal Escape key, backdrop click, aur smooth Motion animation support karta hai."
+        description="This accessible modal supports the Escape key, backdrop click, and keyboard focus styling."
       >
         <div className="space-y-4">
           <p className="text-sm text-[var(--muted-foreground)]">
-            Is Dialog component ko Document Permissions, Delete Confirmation, aur Citation
-            Preview modals ke liye reuse kiya jayega.
+            This Dialog component is reused for Document Permissions, Delete Confirmation,
+            and Citation Preview modals.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>

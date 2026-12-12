@@ -39,7 +39,7 @@ export function DocumentPreviewDialog({
           setError(
             err instanceof ApiError
               ? err.message
-              : "Extracted content load nahi ho paaya."
+              : "Failed to load extracted content."
           );
         }
       } finally {
@@ -75,7 +75,7 @@ export function DocumentPreviewDialog({
             <ErrorState title="Extraction Failed" message={detail.error_message} />
           ) : detail.pages.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--muted-foreground)]">
-              Text extraction abhi complete nahi hui hai (`status: {detail.status}`).
+              Text extraction is not complete yet (status: {detail.status}).
             </p>
           ) : (
             <div className="max-h-96 space-y-3 overflow-y-auto pr-1">

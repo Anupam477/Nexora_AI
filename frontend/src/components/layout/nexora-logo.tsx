@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Bespoke Nexora AI logo mark blending #8DB9F0, #E9E8F8, and #F5B69E.
- * Collapsed sidebar ke liye compact mode support karta hai.
+ * Supports compact mode for collapsed sidebar layouts.
  */
 export function NexoraLogo({
   compact = false,

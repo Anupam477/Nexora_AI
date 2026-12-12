@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Non-root security user create karein
+# Create non-root security user
 RUN addgroup --system --gid 1001 nexora \
     && adduser --system --uid 1001 --ingroup nexora nexora
 

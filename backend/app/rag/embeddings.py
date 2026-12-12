@@ -52,7 +52,7 @@ class GeminiEmbeddingClient:
 
         if not self.api_key:
             raise EmbeddingConfigurationError(
-                "GEMINI_API_KEY missing hai. backend/.env mein API key set karein."
+                "GEMINI_API_KEY is missing. Set your API key in backend/.env."
             )
 
         self._client = genai.Client(api_key=self.api_key)
@@ -73,7 +73,7 @@ class GeminiEmbeddingClient:
             return vectors
         except Exception as exc:
             raise EmbeddingServiceError(
-                f"Gemini embedding request fail hui: {exc}"
+                f"Gemini embedding request failed: {exc}"
             ) from exc
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:

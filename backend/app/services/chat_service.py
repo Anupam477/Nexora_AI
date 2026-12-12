@@ -1,5 +1,6 @@
 """Business logic for RAG Q&A, citation mapping, and user-isolated chat history."""
 
+import re
 import time
 import uuid
 from datetime import datetime, timezone
@@ -31,9 +32,9 @@ from app.schemas.chat import (
 from app.services.dashboard_service import log_activity
 
 OUT_OF_CONTEXT_REPLY = (
-    "Mujhe aapke selected documents mein is question se related koi reliable "
-    "information nahi mili. Kripya relevant PDF, DOCX, ya Excel file upload/index "
-    "karein ya document content se juda question poochhein."
+    "I could not find reliable information related to this question in your "
+    "selected documents. Please upload/index a relevant PDF, DOCX, or Excel "
+    "file, or ask a question covered by your document content."
 )
 
 
@@ -61,7 +62,7 @@ def _get_owned_conversation(
     if convo is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Conversation nahi mili.",
+            detail="Conversation not found.",
         )
     return convo
 
@@ -99,6 +100,61 @@ def _chunks_to_citations(chunks: Sequence[RetrievedChunk]) -> list[dict]:
             ).model_dump(mode="json")
         )
     return citations
+
+
+_CITATION_BRACKET_RE = re.compile(r"\[(S\d+(?:\s*,\s*S\d+)*)\]")
+_OUT_OF_CONTEXT_PHRASES = (
+    "could not find this information",
+    "could not find reliable information",
+    "do not contain the answer",
+    "does not contain enough information",
+)
+
+
+def _extract_cited_answer_and_citations(
+    answer_text: str,
+    chunks: Sequence[RetrievedChunk],
+) -> tuple[str, list[dict], bool]:
+    """Keep only sources actually cited via [S#] and re-number labels sequentially."""
+    if not chunks:
+        return answer_text, [], False
+
+    cited_indices: list[int] = []
+    seen_indices: set[int] = set()
+
+    for match in _CITATION_BRACKET_RE.finditer(answer_text):
+        for raw_num in re.findall(r"S(\d+)", match.group(1)):
+            idx = int(raw_num)
+            if 1 <= idx <= len(chunks) and idx not in seen_indices:
+                seen_indices.add(idx)
+                cited_indices.append(idx)
+
+    if cited_indices:
+        old_to_new = {
+            old_idx: new_idx for new_idx, old_idx in enumerate(cited_indices, start=1)
+        }
+        selected_chunks = [chunks[idx - 1] for idx in cited_indices]
+
+        def _rewrite_bracket(match: re.Match[str]) -> str:
+            rebuilt: list[str] = []
+            local_seen: set[int] = set()
+            for raw_num in re.findall(r"S(\d+)", match.group(1)):
+                idx = int(raw_num)
+                mapped = old_to_new.get(idx)
+                if mapped is not None and mapped not in local_seen:
+                    local_seen.add(mapped)
+                    rebuilt.append(f"S{mapped}")
+            return f"[{', '.join(rebuilt)}]" if rebuilt else match.group(0)
+
+        normalized_answer = _CITATION_BRACKET_RE.sub(_rewrite_bracket, answer_text)
+        return normalized_answer, _chunks_to_citations(selected_chunks), True
+
+    lowered = answer_text.lower()
+    if any(phrase in lowered for phrase in _OUT_OF_CONTEXT_PHRASES):
+        return answer_text, [], False
+
+    # Fallback when grounded response omitted inline [S#] markers: attach primary chunk only
+    return answer_text, _chunks_to_citations([chunks[0]]), True
 
 
 def create_conversation(
@@ -210,7 +266,7 @@ def update_conversation(
         if not cleaned:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Conversation title khali nahi ho sakta.",
+                detail="Conversation title cannot be empty.",
             )
         convo.title = cleaned[:200]
     if selected_doc_ids is not None:
@@ -261,7 +317,7 @@ def ask_question(
     if len(cleaned_question) < 2:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Question kam se kam 2 characters ka hona chahiye.",
+            detail="Question must be at least 2 characters long.",
         )
 
     if conversation_id is not None:
@@ -341,25 +397,32 @@ def ask_question(
         if generator is None:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="GEMINI_API_KEY missing hai. Answer generate karne ke liye backend/.env mein API key set karein.",
+                detail="GEMINI_API_KEY is missing. Set your API key in backend/.env to generate AI answers.",
             )
-        answer_text = generator.generate_answer(
+        raw_answer = generator.generate_answer(
             question=cleaned_question,
             chunks=chunks,
             chat_history=chat_history,
+        )
+        answer_text, cited_items, is_grounded = _extract_cited_answer_and_citations(
+            raw_answer, chunks
         )
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         assistant_msg = Message(
             conversation_id=convo.id,
             role="assistant",
             content=answer_text,
-            citations_json=_chunks_to_citations(chunks),
-            is_grounded=True,
+            citations_json=cited_items,
+            is_grounded=is_grounded,
             latency_ms=elapsed_ms,
-            model_name=generator.model_name,
+            model_name=generator.model_name if is_grounded else "rag-guardrail",
         )
-        action_name = "chat_asked"
-        action_desc = f"Asked AI Chat ({len(chunks)} cited source(s))."
+        action_name = "chat_asked" if is_grounded else "chat_out_of_context"
+        action_desc = (
+            f"Asked AI Chat ({len(cited_items)} cited source(s))."
+            if is_grounded
+            else "Question could not be answered from selected documents."
+        )
 
     db.add(assistant_msg)
     convo.updated_at = datetime.now(timezone.utc)

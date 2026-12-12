@@ -9,7 +9,7 @@ from pwdlib import PasswordHash
 
 from app.core.config import get_settings
 
-# PasswordHash.recommended() Argon2id use karta hai jo industry standard aur fast+safe hai.
+# PasswordHash.recommended() uses Argon2id, the industry-standard password hashing algorithm.
 password_hasher = PasswordHash.recommended()
 
 

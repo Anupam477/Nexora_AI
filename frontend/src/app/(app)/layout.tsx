@@ -6,7 +6,7 @@ import { LoadingState } from "@/components/ui/state-views";
 
 /**
  * Shared protected layout for all workspace pages (/dashboard, /documents, /chat, etc.).
- * Unauthenticated users ko /login par redirect karta hai.
+ * Redirects unauthenticated users cleanly to /login.
  */
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (

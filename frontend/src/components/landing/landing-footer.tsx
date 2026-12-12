@@ -5,7 +5,7 @@ import { NexoraLogo } from "@/components/layout/nexora-logo";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 
-/** CTA Band + Enterprise Footer with working section and app links */
+/** CTA Banner + Enterprise Footer with working section and app links */
 export function LandingFooter() {
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--surface)]/45">

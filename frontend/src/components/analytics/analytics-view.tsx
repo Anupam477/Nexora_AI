@@ -51,7 +51,7 @@ export function AnalyticsView() {
       setError(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Analytics load nahi ho paayi."
+        err instanceof ApiError ? err.message : "Failed to load analytics."
       );
     } finally {
       setLoading(false);
@@ -72,7 +72,7 @@ export function AnalyticsView() {
       } catch (err) {
         if (active) {
           setError(
-            err instanceof ApiError ? err.message : "Analytics load nahi ho paayi."
+            err instanceof ApiError ? err.message : "Failed to load analytics."
           );
         }
       } finally {
@@ -127,7 +127,7 @@ export function AnalyticsView() {
               Workspace Observability
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
-              Query volume, AI grounding accuracy, response latency, aur top cited
+              Query volume, AI grounding accuracy, response latency, and top cited
               knowledge files.
             </p>
           </div>
@@ -244,7 +244,7 @@ export function AnalyticsView() {
             <div>
               <CardTitle>Daily Queries & Document Uploads ({days}D)</CardTitle>
               <CardDescription>
-                Hover ya tap karein kisi bhi bar par exact daily metrics dekhne ke liye
+                Hover or tap any bar to inspect exact daily metrics
               </CardDescription>
             </div>
             <div className="flex items-center gap-3 text-xs">
@@ -384,7 +384,7 @@ export function AnalyticsView() {
           <div>
             <CardTitle>Most Cited Documents</CardTitle>
             <CardDescription>
-              Files sabse zyada baar AI Chat answers mein source ke roop mein cite hui
+              Files cited most frequently as sources in AI Chat answers
             </CardDescription>
           </div>
           <Link
@@ -400,7 +400,7 @@ export function AnalyticsView() {
             <EmptyState
               icon={FileText}
               title="No Citations Recorded Yet"
-              description="Jab aap AI Chat mein apne indexed documents par questions poochhenge, tab top cited files yahan rank hongi."
+              description="Ask questions across your indexed documents in AI Chat to see top cited files ranked here."
             />
           ) : (
             <div className="space-y-2.5">

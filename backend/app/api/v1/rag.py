@@ -57,7 +57,7 @@ def index_document(
     if doc.status != "ready":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Document abhi extraction ready nahi hai (status: {doc.status}).",
+            detail=f"Document text extraction is not complete yet (status: {doc.status}).",
         )
 
     index_document_chunks(db=db, document_id=doc.id, embedder=embedder)
@@ -153,7 +153,7 @@ def evaluate_rag_retrieval(
     if not eval_cases:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Evaluation chalane ke liye kam se kam 1 indexed document chahiye.",
+            detail="At least 1 indexed document is required to run retrieval evaluation.",
         )
 
     try:

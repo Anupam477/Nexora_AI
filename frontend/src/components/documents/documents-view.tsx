@@ -89,7 +89,7 @@ export function DocumentsView() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Documents load nahi ho paaye. Backend server check karein."
+          : "Failed to load documents. Verify backend server is running."
       );
     } finally {
       setLoading(false);
@@ -116,7 +116,7 @@ export function DocumentsView() {
           setError(
             err instanceof ApiError
               ? err.message
-              : "Documents load nahi ho paaye. Backend server check karein."
+              : "Failed to load documents. Verify backend server is running."
           );
         }
       } finally {
@@ -130,7 +130,7 @@ export function DocumentsView() {
     };
   }, [search, scope, fileType, statusFilter]);
 
-  // Auto-poll jab tak koi document pending ya processing state mein ho
+  // Auto-poll while any document is in pending or processing state
   const hasActiveProcessing = documents.some(
     (doc) => doc.status === "pending" || doc.status === "processing"
   );
@@ -149,7 +149,7 @@ export function DocumentsView() {
       await loadDocuments();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Reprocess start nahi ho paaya."
+        err instanceof ApiError ? err.message : "Failed to start reprocessing."
       );
     }
   };
@@ -165,7 +165,7 @@ export function DocumentsView() {
       await loadDocuments();
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Vector indexing start nahi ho paayi."
+        err instanceof ApiError ? err.message : "Failed to start vector indexing."
       );
     } finally {
       setIndexingDocId(null);
@@ -181,7 +181,7 @@ export function DocumentsView() {
       setDeleteTarget(null);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Document delete nahi ho paaya."
+        err instanceof ApiError ? err.message : "Failed to delete document."
       );
     } finally {
       setDeleting(false);
@@ -202,7 +202,7 @@ export function DocumentsView() {
             <div>
               <CardTitle>Document Library ({documents.length})</CardTitle>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                Uploaded aur shared files — click Preview to inspect extracted text.
+                Uploaded and shared files — click Preview to inspect extracted text.
               </p>
             </div>
             <Button
@@ -286,7 +286,7 @@ export function DocumentsView() {
             <EmptyState
               icon={FolderOpen}
               title="No Documents Found"
-              description="Upar drag-and-drop box se apna pehla PDF, DOCX, ya Excel document upload karein."
+              description="Upload your first PDF, DOCX, or Excel document using the drag-and-drop box above."
             />
           ) : (
             <div className="space-y-3">
@@ -445,7 +445,7 @@ export function DocumentsView() {
         title="Delete Document?"
         description={
           deleteTarget
-            ? `"${deleteTarget.filename}" permanently delete ho jayega (extracted pages aur shared permissions ke saath).`
+            ? `"${deleteTarget.filename}" will be permanently deleted along with extracted pages and shared permissions.`
             : undefined
         }
       >

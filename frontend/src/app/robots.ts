@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Search engine crawlers ko public landing/auth pages allow aur
- * private workspace routes disallow karne ke liye robots.txt rules.
+ * Allow search engine crawlers on public landing/auth pages and
+ * disallow indexing of private workspace routes.
  */
 export default function robots(): MetadataRoute.Robots {
   const siteUrl = (

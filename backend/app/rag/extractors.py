@@ -55,14 +55,14 @@ def validate_upload_file(
     if not filename:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Filename missing hai. Valid PDF, DOCX, ya XLSX file select karein.",
+            detail="Filename is missing. Please select a valid PDF, DOCX, or XLSX file.",
         )
 
     ext = Path(filename).suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported file format '{ext or 'unknown'}'. Sirf .pdf, .docx, aur .xlsx allowed hain.",
+            detail=f"Unsupported file format '{ext or 'unknown'}'. Only .pdf, .docx, and .xlsx files are allowed.",
         )
 
     file_type = ALLOWED_EXTENSIONS[ext]
@@ -70,14 +70,14 @@ def validate_upload_file(
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file khali hai (0 bytes).",
+            detail="The uploaded file is empty (0 bytes).",
         )
 
     if len(content) > max_size_bytes:
         max_mb = max_size_bytes // (1024 * 1024)
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail=f"File size limit ({max_mb} MB) se zyada hai.",
+            detail=f"File size exceeds the {max_mb} MB limit.",
         )
 
     normalized_mime = (content_type or "").split(";")[0].strip().lower()
@@ -91,12 +91,12 @@ def validate_upload_file(
     if file_type == "pdf" and not content.startswith(b"%PDF-"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File content valid PDF header (%PDF-) se match nahi karta.",
+            detail="File content does not match a valid PDF header (%PDF-).",
         )
     if file_type in {"docx", "xlsx"} and not content.startswith(b"PK\x03\x04"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File content valid .{file_type} archive signature se match nahi karta.",
+            detail=f"File content does not match a valid .{file_type} archive signature.",
         )
 
     return file_type
@@ -107,11 +107,11 @@ def _extract_pdf_pages(content: bytes) -> list[ExtractedPage]:
     try:
         reader = PdfReader(BytesIO(content))
     except Exception as exc:
-        raise DocumentExtractionError(f"PDF open karne mein error aaya: {exc}") from exc
+        raise DocumentExtractionError(f"Failed to open PDF: {exc}") from exc
 
     if reader.is_encrypted:
         raise DocumentExtractionError(
-            "Password-protected PDF supported nahi hai. Unencrypted PDF upload karein."
+            "Password-protected PDFs are not supported. Please upload an unencrypted PDF."
         )
 
     pages: list[ExtractedPage] = []
@@ -122,7 +122,7 @@ def _extract_pdf_pages(content: bytes) -> list[ExtractedPage]:
 
     if not pages:
         raise DocumentExtractionError(
-            "PDF mein selectable text nahi mila (scanned image PDFs bina OCR ke extract nahi hoti)."
+            "No selectable text found in PDF (scanned image PDFs cannot be extracted without OCR)."
         )
     return pages
 
@@ -132,7 +132,7 @@ def _extract_docx_pages(content: bytes) -> list[ExtractedPage]:
     try:
         doc = DocxDocument(BytesIO(content))
     except Exception as exc:
-        raise DocumentExtractionError(f"DOCX read karne mein error aaya: {exc}") from exc
+        raise DocumentExtractionError(f"Failed to read DOCX file: {exc}") from exc
 
     lines: list[str] = []
     for para in doc.paragraphs:
@@ -149,7 +149,7 @@ def _extract_docx_pages(content: bytes) -> list[ExtractedPage]:
 
     full_text = "\n".join(lines).strip()
     if not full_text:
-        raise DocumentExtractionError("DOCX file mein koi readable text nahi mila.")
+        raise DocumentExtractionError("No readable text found inside the DOCX file.")
 
     # Logical section/page grouping (~3000 chars per page) so large Word docs stay easy to preview & cite.
     chunk_size = 3000
@@ -201,12 +201,12 @@ def _extract_xlsx_pages(content: bytes) -> list[ExtractedPage]:
                 )
 
         if not pages:
-            raise DocumentExtractionError("Excel workbook ki sabhi sheets khali hain.")
+            raise DocumentExtractionError("All worksheets in the Excel workbook are empty.")
         return pages
     except DocumentExtractionError:
         raise
     except Exception as exc:
-        raise DocumentExtractionError(f"Excel read karne mein error aaya: {exc}") from exc
+        raise DocumentExtractionError(f"Failed to read Excel workbook: {exc}") from exc
     finally:
         if workbook is not None:
             workbook.close()

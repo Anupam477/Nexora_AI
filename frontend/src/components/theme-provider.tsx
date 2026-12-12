@@ -55,7 +55,7 @@ function getServerSnapshot(): ThemeMode {
 
 /**
  * Hydration-safe Light/Dark theme provider using useSyncExternalStore.
- * User ki theme preference localStorage mein save rehti hai.
+ * Persists user theme preference in localStorage.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const theme = useSyncExternalStore(

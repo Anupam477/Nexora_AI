@@ -56,14 +56,14 @@ async def upload_document(
     session_factory: sessionmaker[Session] = Depends(get_session_factory),
 ) -> DocumentResponse:
     """Upload a PDF, DOCX, or XLSX file and queue background text extraction."""
-    # Server memory protect karne ke liye max_bytes + 1 tak hi stream read karein.
+    # Read up to max_bytes + 1 to protect server memory from oversized uploads.
     settings = get_settings()
     max_bytes = settings.max_upload_size_bytes
     content = await file.read(max_bytes + 1)
     if len(content) > max_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail=f"File size limit ({settings.MAX_UPLOAD_SIZE_MB} MB) se zyada hai.",
+            detail=f"File size exceeds the {settings.MAX_UPLOAD_SIZE_MB} MB limit.",
         )
 
     created = create_uploaded_document(

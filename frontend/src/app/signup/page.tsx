@@ -33,11 +33,11 @@ export default function SignupPage() {
     setError(null);
 
     if (fullName.trim().length < 2) {
-      setError("Full name kam se kam 2 characters ka hona chahiye.");
+      setError("Full name must be at least 2 characters.");
       return;
     }
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      setError("Password kam se kam 8 characters ka ho aur 1 letter + 1 number rakhe.");
+      setError("Password must be at least 8 characters and include 1 letter and 1 number.");
       return;
     }
 
@@ -64,7 +64,7 @@ export default function SignupPage() {
     <AuthShell
       badge="CREATE ACCOUNT"
       title="Join Nexora AI"
-      subtitle="Apna personal ya team RAG workspace account banayein."
+      subtitle="Create your personal or team RAG workspace account."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error ? (

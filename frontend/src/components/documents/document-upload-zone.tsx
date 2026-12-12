@@ -50,19 +50,19 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
     const lower = file.name.toLowerCase();
     const validExt = ALLOWED_EXTS.some((ext) => lower.endsWith(ext));
     if (!validExt) {
-      setError("Unsupported file type. Sirf .pdf, .docx, aur .xlsx upload karein.");
+      setError("Unsupported file type. Only .pdf, .docx, and .xlsx files are allowed.");
       setSelectedFile(null);
       return;
     }
 
     if (file.size === 0) {
-      setError("Selected file khali hai (0 bytes).");
+      setError("The selected file is empty (0 bytes).");
       setSelectedFile(null);
       return;
     }
 
     if (file.size > MAX_BYTES) {
-      setError("File size 20 MB limit se zyada hai.");
+      setError("File size exceeds the 20 MB limit.");
       setSelectedFile(null);
       return;
     }
@@ -86,7 +86,7 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
     try {
       const created = await uploadDocument(selectedFile, customTitle);
       setSuccessMsg(
-        `${created.filename} uploaded! Background text extraction chal rahi hai.`
+        `${created.filename} uploaded! Background text extraction is running.`
       );
       setSelectedFile(null);
       setCustomTitle("");
@@ -96,7 +96,7 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Upload failed. Backend server check karein."
+          : "Upload failed. Verify backend server is running."
       );
     } finally {
       setUploading(false);

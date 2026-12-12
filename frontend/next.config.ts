@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Production Docker image ke liye compact standalone server generate karta hai.
+  // Generate a compact standalone server for production Docker deployments.
   output: "standalone",
   poweredByHeader: false,
   compress: true,

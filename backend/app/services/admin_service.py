@@ -96,13 +96,13 @@ def update_user_role(
     if target is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User nahi mila.",
+            detail="User not found.",
         )
 
     if target.id == admin_user.id and new_role != "admin":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Aap apna khud ka Admin role remove nahi kar sakte.",
+            detail="You cannot remove your own Admin role.",
         )
 
     target.role = new_role
@@ -150,13 +150,13 @@ def update_user_status(
     if target is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="User nahi mila.",
+            detail="User not found.",
         )
 
     if target.id == admin_user.id and not is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Aap apna khud ka account deactivate nahi kar sakte.",
+            detail="You cannot deactivate your own account.",
         )
 
     target.is_active = is_active
@@ -292,7 +292,7 @@ def admin_grant_permission(
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Document nahi mila.",
+            detail="Document not found.",
         )
 
     owner = db.execute(select(User).where(User.id == doc.owner_id)).scalar_one()
@@ -302,13 +302,13 @@ def admin_grant_permission(
     if target is None or not target.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Is email se koi active user account nahi mila.",
+            detail="No active user account found for that email address.",
         )
 
     if target.id == doc.owner_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Yeh user already is document ka Owner hai.",
+            detail="This user is already the owner of this document.",
         )
 
     existing = db.execute(
@@ -367,7 +367,7 @@ def admin_revoke_permission(
     if perm is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Permission entry nahi mili.",
+            detail="Permission entry not found.",
         )
 
     db.delete(perm)

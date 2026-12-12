@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { BookOpenCheck, FileSpreadsheet, FileText } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +22,24 @@ export function SourceInspectorPanel({
   selectedLabel,
   onSelectCitation,
 }: SourceInspectorPanelProps) {
+  const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (!selectedLabel || citations.length === 0) return;
+    if (selectedLabel === citations[0]?.citation_label && scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const targetEl = itemRefs.current[selectedLabel];
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [selectedLabel, citations]);
+
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
         <div className="flex items-center gap-2">
           <BookOpenCheck className="h-4 w-4 text-[var(--primary-deep)]" />
           <h3 className="font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
@@ -35,27 +51,30 @@ export function SourceInspectorPanel({
         </Badge>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={scrollAreaRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {citations.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/35 p-5 text-center">
             <p className="text-xs font-semibold text-[var(--foreground)]">
               No Sources Selected
             </p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
-              Jab AI kisi document se answer degi, tab kisi bhi citation pill (e.g.,{" "}
-              <code className="font-mono">[S1]</code>) par click karke yahan exact page
-              excerpt dekhein.
+              When AI answers from your documents, click any citation pill (e.g.,{" "}
+              <code className="font-mono">[S1]</code>) to inspect the exact source
+              page excerpt here.
             </p>
           </div>
         ) : (
           citations.map((item) => {
             const active = selectedLabel === item.citation_label;
             const Icon = item.file_type === "xlsx" ? FileSpreadsheet : FileText;
-            const scorePct = Math.round(item.similarity_score * 100);
+            const scorePct = Math.min(100, Math.max(0, Math.round(item.similarity_score * 100)));
 
             return (
               <button
                 key={`${item.citation_label}-${item.chunk_index}-${item.document_id}`}
+                ref={(el) => {
+                  itemRefs.current[item.citation_label] = el;
+                }}
                 type="button"
                 onClick={() => onSelectCitation(item.citation_label)}
                 className={cn(

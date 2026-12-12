@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
+import { useAuth } from "@/components/auth/auth-provider";
 import { NexoraLogo } from "@/components/layout/nexora-logo";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ interface AppSidebarProps {
 
 /**
  * Desktop Collapsible Sidebar (256px <-> 76px).
- * Workspace aur System links ko clearly separate karta hai.
+ * Separates Workspace and System navigation links cleanly.
  */
 export function AppSidebar({
   collapsed,
@@ -25,8 +26,12 @@ export function AppSidebar({
   backendHealthy,
 }: AppSidebarProps) {
   const pathname = usePathname();
-  const workspaceItems = NAV_ITEMS.filter((item) => item.section === "workspace");
-  const systemItems = NAV_ITEMS.filter((item) => item.section === "system");
+  const { user } = useAuth();
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.adminOnly || user?.role === "admin"
+  );
+  const workspaceItems = visibleItems.filter((item) => item.section === "workspace");
+  const systemItems = visibleItems.filter((item) => item.section === "system");
 
   return (
     <motion.aside

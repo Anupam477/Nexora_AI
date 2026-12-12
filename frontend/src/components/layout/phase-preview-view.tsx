@@ -20,8 +20,7 @@ interface PhasePreviewViewProps {
 }
 
 /**
- * Honest module preview card for upcoming phases.
- * Broken links ya dummy fake buttons ki jagah real roadmap status dikhata hai.
+ * Honest module preview card displaying real roadmap status.
  */
 export function PhasePreviewView({
   icon: Icon,

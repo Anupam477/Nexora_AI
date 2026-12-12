@@ -1,6 +1,6 @@
 // Nexora AI Service Worker (v1)
-// Security rule: Private /api/* responses kabhi cache nahi hote;
-// sirf static assets aur /offline fallback shell cache hota hai.
+// Security rule: Private /api/* responses are never cached;
+// only static build assets and the /offline fallback shell are cached.
 
 const CACHE_NAME = "nexora-ai-static-v2";
 const OFFLINE_URL = "/offline";

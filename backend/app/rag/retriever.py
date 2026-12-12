@@ -63,7 +63,7 @@ def index_document_chunks(
     if not pages:
         doc.rag_status = "failed"
         doc.indexed_chunks = 0
-        doc.rag_error = "Extracted pages missing hain; pehle document re-extract karein."
+        doc.rag_error = "Extracted pages are missing; please re-extract the document first."
         db.commit()
         return 0
 
@@ -75,7 +75,7 @@ def index_document_chunks(
     if not chunks:
         doc.rag_status = "failed"
         doc.indexed_chunks = 0
-        doc.rag_error = "Text cleaning ke baad koi valid chunk nahi bana."
+        doc.rag_error = "No valid chunks could be generated after text cleaning."
         db.commit()
         return 0
 

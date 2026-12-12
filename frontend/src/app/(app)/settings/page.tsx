@@ -45,7 +45,7 @@ export default function SettingsPage() {
     event.preventDefault();
     const cleaned = fullName.trim();
     if (cleaned.length < 2) {
-      setSaveErr("Full name kam se kam 2 characters ka hona chahiye.");
+      setSaveErr("Full name must be at least 2 characters.");
       setSaveMsg(null);
       return;
     }
@@ -59,7 +59,7 @@ export default function SettingsPage() {
       setSaveMsg("Profile name successfully updated!");
     } catch (err) {
       setSaveErr(
-        err instanceof ApiError ? err.message : "Profile update fail hui."
+        err instanceof ApiError ? err.message : "Failed to update profile."
       );
     } finally {
       setSaving(false);
@@ -84,7 +84,7 @@ export default function SettingsPage() {
             <div>
               <CardTitle>Account Profile & Preferences</CardTitle>
               <CardDescription>
-                Aapki active Nexora AI account details aur role permissions
+                Your active Nexora AI account details and role permissions
               </CardDescription>
             </div>
             <Button
@@ -174,8 +174,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Appearance & UI Reference</CardTitle>
           <CardDescription>
-            Airy Light aur Midnight Dark mode switch karein ya Phase 2 UI Design Kit
-            explore karein.
+            Switch between Airy Light and Midnight Dark mode, or explore the UI Design Kit.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
@@ -212,29 +211,28 @@ export default function SettingsPage() {
             <CardTitle>Installable Mobile & Desktop App (PWA)</CardTitle>
           </div>
           <CardDescription>
-            Nexora AI ko Android, iPhone, aur Desktop par standalone app ki tarah install
-            karein.
+            Install Nexora AI as a standalone app on Android, iPhone, and Desktop.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 text-xs text-[var(--muted-foreground)] sm:grid-cols-3">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
             <p className="font-semibold text-[var(--foreground)]">Desktop (Chrome / Edge)</p>
             <p className="mt-1">
-              Address bar mein Install icon par click karein ya neeche popup se Install App
-              dabaye.
+              Click the Install icon in the browser address bar or choose Install App in the
+              prompt below.
             </p>
           </div>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
             <p className="font-semibold text-[var(--foreground)]">Android (Chrome)</p>
             <p className="mt-1">
-              Browser menu (⋮) kholkar &ldquo;Install app&rdquo; ya &ldquo;Add to Home
-              screen&rdquo; select karein.
+              Open the browser menu (⋮) and select &ldquo;Install app&rdquo; or &ldquo;Add
+              to Home screen&rdquo;.
             </p>
           </div>
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
             <p className="font-semibold text-[var(--foreground)]">iPhone / iPad (Safari)</p>
             <p className="mt-1">
-              Safari Share button tap karke &ldquo;Add to Home Screen&rdquo; select karein.
+              Tap the Safari Share button and choose &ldquo;Add to Home Screen&rdquo;.
             </p>
           </div>
         </CardContent>

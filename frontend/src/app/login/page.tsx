@@ -42,7 +42,7 @@ function LoginForm() {
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      setError("Email aur password dono enter karein.");
+      setError("Please enter both email and password.");
       return;
     }
 
@@ -124,7 +124,7 @@ function LoginForm() {
       </Button>
 
       <p className="pt-2 text-center text-sm text-[var(--muted-foreground)]">
-        Naya account banana hai?{" "}
+        Need a new account?{" "}
         <Link
           href="/signup"
           className="font-semibold text-[var(--primary-deep)] hover:underline"
@@ -141,7 +141,7 @@ export default function LoginPage() {
     <AuthShell
       badge="SECURE LOGIN"
       title="Welcome Back"
-      subtitle="Apne Nexora AI workspace mein sign in karein."
+      subtitle="Sign in to your Nexora AI workspace."
     >
       <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-[var(--surface)]" />}>
         <LoginForm />

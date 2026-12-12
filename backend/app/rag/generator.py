@@ -87,7 +87,7 @@ class GeminiAnswerGenerator:
 
         if not self.api_key:
             raise EmbeddingConfigurationError(
-                "GEMINI_API_KEY missing hai. AI Chat chalane ke liye backend/.env mein API key set karein."
+                "GEMINI_API_KEY is missing. Set your API key in backend/.env to enable AI Chat."
             )
 
         self._client = genai.Client(api_key=self.api_key)
@@ -121,7 +121,7 @@ class GeminiAnswerGenerator:
             raise
         except Exception as exc:
             raise AnswerGenerationError(
-                f"Gemini response generate karne mein error aaya: {exc}"
+                f"Failed to generate Gemini response: {exc}"
             ) from exc
 
 

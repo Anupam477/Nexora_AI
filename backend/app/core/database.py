@@ -12,7 +12,7 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
-# pool_pre_ping=True purane broken connections ko automatically detect karke refresh karta hai.
+# pool_pre_ping=True automatically detects and refreshes stale database connections.
 _engine_kwargs: dict[str, object] = {"pool_pre_ping": True}
 if settings.DATABASE_URL.startswith("postgresql"):
     _engine_kwargs.update(
@@ -30,7 +30,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 class Base(DeclarativeBase):
-    """Base ORM class jisse sabhi database models inherit karenge."""
+    """Base ORM class inherited by all database models."""
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -49,7 +49,7 @@ def get_session_factory() -> sessionmaker[Session]:
 
 def init_db() -> None:
     """Register ORM models, create tables, and apply lightweight column migrations."""
-    # Models ko yahan import karna zaroori hai taaki Base.metadata ko saari tables pata chalein.
+    # Import models here so Base.metadata discovers all tables before creation.
     import app.models  # noqa: F401
 
     try:
@@ -95,7 +95,7 @@ def check_database_health() -> dict[str, object]:
             "message": (
                 "PostgreSQL and pgvector are ready."
                 if pgvector_enabled
-                else "PostgreSQL connected, lekin pgvector extension enabled nahi hai."
+                else "PostgreSQL connected, but the pgvector extension is not enabled."
             ),
         }
     except SQLAlchemyError as exc:

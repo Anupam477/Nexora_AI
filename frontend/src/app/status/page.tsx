@@ -71,8 +71,8 @@ export default function StatusPage() {
             Nexora AI Infrastructure Status
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
-            Yahan se aap real-time verify kar sakte hain ki Next.js frontend, FastAPI
-            backend, aur PostgreSQL + pgvector container properly connected hain ya nahi.
+            Verify in real time whether the Next.js frontend, FastAPI backend, and
+            PostgreSQL + pgvector container are properly connected.
           </p>
         </header>
 

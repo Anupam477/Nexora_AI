@@ -86,15 +86,15 @@ export function AuthShell({ badge, title, subtitle, children }: AuthShellProps) 
 
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)]/85 p-4 text-xs text-[var(--muted-foreground)]">
               <span className="font-semibold text-[var(--foreground)]">Note:</span>{" "}
-              Sabse pehla registered account automatically{" "}
+              The first registered account automatically receives the{" "}
               <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
                 admin
               </code>{" "}
-              role paata hai; baaki accounts default{" "}
+              role; subsequent accounts default to{" "}
               <code className="rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[11px]">
                 member
-              </code>{" "}
-              rehte hain.
+              </code>
+              .
             </div>
           </aside>
 

@@ -7,6 +7,7 @@ import {
   AlertCircle,
   BookOpen,
   Check,
+  FileSpreadsheet,
   FileText,
   Filter,
   FolderOpen,
@@ -19,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { ChatMarkdown } from "@/components/chat/chat-markdown";
 import { SourceInspectorPanel } from "@/components/chat/source-inspector-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -52,6 +54,22 @@ const STARTER_PROMPTS = [
   "What important metrics, dates, or financial numbers are mentioned?",
   "List any policies, rules, or action items found in these files.",
 ];
+
+/** Filter displayed citations to labels actually referenced in the message text when present. */
+function getDisplayCitations(msg: ChatMessage): CitationItem[] {
+  if (msg.citations.length === 0) return [];
+  const referenced = new Set<string>();
+  const matches = msg.content.matchAll(/\[(S\d+(?:\s*,\s*S\d+)*)\]/g);
+  for (const match of matches) {
+    const labels = match[1].match(/S\d+/g);
+    if (labels) {
+      for (const label of labels) referenced.add(label);
+    }
+  }
+  if (referenced.size === 0) return msg.citations;
+  const matched = msg.citations.filter((c) => referenced.has(c.citation_label));
+  return matched.length > 0 ? matched : msg.citations;
+}
 
 /**
  * 3-Pane Enterprise RAG Chat Workspace:
@@ -91,10 +109,11 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const selectLatestCitations = useCallback((msgs: ChatMessage[]) => {
     const lastGrounded = [...msgs]
       .reverse()
-      .find((m) => m.role === "assistant" && m.citations.length > 0);
+      .find((m) => m.role === "assistant" && getDisplayCitations(m).length > 0);
     if (lastGrounded) {
-      setActiveCitations(lastGrounded.citations);
-      setSelectedCitationLabel(lastGrounded.citations[0]?.citation_label ?? null);
+      const displayCitations = getDisplayCitations(lastGrounded);
+      setActiveCitations(displayCitations);
+      setSelectedCitationLabel(displayCitations[0]?.citation_label ?? null);
     } else {
       setActiveCitations([]);
       setSelectedCitationLabel(null);
@@ -134,7 +153,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           setError(
             err instanceof ApiError
               ? err.message
-              : "Chat workspace load nahi ho paaya."
+              : "Failed to load AI Chat workspace."
           );
         }
       } finally {
@@ -167,7 +186,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       selectLatestCitations(detail.messages);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Conversation load nahi ho paayi."
+        err instanceof ApiError ? err.message : "Failed to load conversation."
       );
     } finally {
       setLoadingThread(false);
@@ -209,11 +228,10 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       setLastRewrittenQuery(res.rewritten_query);
       setMessages((prev) => [...prev, res.user_message, res.assistant_message]);
 
-      if (res.assistant_message.citations.length > 0) {
-        setActiveCitations(res.assistant_message.citations);
-        setSelectedCitationLabel(
-          res.assistant_message.citations[0]?.citation_label ?? null
-        );
+      const replyCitations = getDisplayCitations(res.assistant_message);
+      if (replyCitations.length > 0) {
+        setActiveCitations(replyCitations);
+        setSelectedCitationLabel(replyCitations[0]?.citation_label ?? null);
       } else {
         setActiveCitations([]);
         setSelectedCitationLabel(null);
@@ -225,7 +243,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Answer generate karne mein error aaya."
+          : "Failed to generate answer."
       );
       if (!overrideText) setQuestion(text);
     } finally {
@@ -261,15 +279,17 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       }
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Conversation delete nahi ho paayi."
+        err instanceof ApiError ? err.message : "Failed to delete conversation."
       );
     }
   };
 
   const handleCitationClick = (msg: ChatMessage, label: string) => {
-    setActiveCitations(msg.citations);
+    setActiveCitations(getDisplayCitations(msg));
     setSelectedCitationLabel(label);
-    setSourcesDrawerOpen(true);
+    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+      setSourcesDrawerOpen(true);
+    }
   };
 
   const toggleDocScope = (docId: string) => {
@@ -283,8 +303,8 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   }
 
   const threadsListContent = (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-[var(--border)] p-3.5">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 border-b border-[var(--border)] p-3.5">
         <Button
           type="button"
           variant="primary"
@@ -297,10 +317,10 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         </Button>
       </div>
 
-      <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">
         {conversations.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--muted-foreground)]">
-            Aapki conversations yahan save hongi.
+            Your conversations will appear here.
           </p>
         ) : (
           conversations.map((convo) => {
@@ -389,21 +409,21 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   return (
     <div className="flex h-[calc(100dvh-11.5rem)] min-h-[500px] overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
       {/* Left Pane: Desktop Conversations Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)]/35 md:flex md:flex-col">
+      <aside className="hidden w-64 min-h-0 shrink-0 border-r border-[var(--border)] bg-[var(--surface)]/35 md:flex md:flex-col">
         {threadsListContent}
       </aside>
 
       {/* Center Pane: Conversation & Composer */}
-      <section className="flex min-w-0 flex-1 flex-col">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chat Top Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--card)] px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)] px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setThreadsDrawerOpen(true)}
-              className="md:hidden"
+              className="shrink-0 md:hidden"
             >
               <MessagesSquare className="h-3.5 w-3.5" />
               Chats
@@ -413,7 +433,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               type="button"
               variant="secondary"
@@ -442,7 +462,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         {/* Messages Stream */}
         <div
           ref={scrollRef}
-          className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
         >
           {loadingThread ? (
             <LoadingState label="Loading conversation..." rows={3} />
@@ -457,7 +477,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
               <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">
                 {indexedDocs.length > 0
                   ? `${indexedDocs.length} indexed document(s) ready. Every answer includes verifiable page citations.`
-                  : "Abhi koi indexed document nahi hai. Pehle Documents par jaakar PDF, DOCX, ya Excel upload & index karein."}
+                  : "No indexed documents available yet. Go to Documents to upload and index PDF, DOCX, or Excel files first."}
               </p>
 
               {indexedDocs.length === 0 ? (
@@ -528,45 +548,75 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                       </div>
                     ) : null}
 
-                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {msg.content}
-                    </div>
-
-                    {!isUser && msg.citations.length > 0 ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2.5">
-                        <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
-                          Sources:
-                        </span>
-                        {msg.citations.map((cit) => {
-                          const isSelected =
-                            selectedCitationLabel === cit.citation_label &&
-                            activeCitations.some(
-                              (c) =>
-                                c.document_id === cit.document_id &&
-                                c.chunk_index === cit.chunk_index
-                            );
-                          return (
-                            <button
-                              key={`${msg.id}-${cit.citation_label}-${cit.chunk_index}`}
-                              type="button"
-                              onClick={() =>
-                                handleCitationClick(msg, cit.citation_label)
-                              }
-                              className={cn(
-                                "inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
-                                isSelected
-                                  ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                                  : "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)]"
-                              )}
-                            >
-                              <FileText className="h-3 w-3" />
-                              [{cit.citation_label}] {cit.filename} ·{" "}
-                              {cit.sheet_name ? cit.sheet_name : `p.${cit.page_number}`}
-                            </button>
-                          );
-                        })}
+                    {isUser ? (
+                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                        {msg.content}
                       </div>
-                    ) : null}
+                    ) : (
+                      (() => {
+                        const displayCitations = getDisplayCitations(msg);
+                        const validLabels = new Set(
+                          displayCitations.map((c) => c.citation_label)
+                        );
+                        return (
+                          <ChatMarkdown
+                            content={msg.content}
+                            validLabels={validLabels}
+                            onCitationClick={(label) =>
+                              handleCitationClick(msg, label)
+                            }
+                          />
+                        );
+                      })()
+                    )}
+
+                    {!isUser
+                      ? (() => {
+                          const displayCitations = getDisplayCitations(msg);
+                          if (displayCitations.length === 0) return null;
+                          return (
+                            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2.5">
+                              <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
+                                Sources:
+                              </span>
+                              {displayCitations.map((cit) => {
+                                const isSelected =
+                                  selectedCitationLabel === cit.citation_label &&
+                                  activeCitations.some(
+                                    (c) =>
+                                      c.document_id === cit.document_id &&
+                                      c.chunk_index === cit.chunk_index
+                                  );
+                                const CitIcon =
+                                  cit.file_type === "xlsx"
+                                    ? FileSpreadsheet
+                                    : FileText;
+                                return (
+                                  <button
+                                    key={`${msg.id}-${cit.citation_label}-${cit.chunk_index}`}
+                                    type="button"
+                                    onClick={() =>
+                                      handleCitationClick(msg, cit.citation_label)
+                                    }
+                                    className={cn(
+                                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left font-mono text-[11px] font-semibold transition-colors cursor-pointer",
+                                      isSelected
+                                        ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                                        : "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)]"
+                                    )}
+                                  >
+                                    <CitIcon className="h-3 w-3 shrink-0" />
+                                    [{cit.citation_label}] {cit.filename} ·{" "}
+                                    {cit.sheet_name
+                                      ? cit.sheet_name
+                                      : `p.${cit.page_number}`}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()
+                      : null}
                   </div>
                 </div>
               );
@@ -642,7 +692,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       </section>
 
       {/* Right Pane: Desktop Source Inspector */}
-      <aside className="hidden w-80 shrink-0 border-l border-[var(--border)] bg-[var(--surface)]/30 xl:flex xl:flex-col">
+      <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)] bg-[var(--surface)]/30 xl:flex xl:flex-col">
         <SourceInspectorPanel
           citations={activeCitations}
           selectedLabel={selectedCitationLabel}
@@ -655,12 +705,12 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         open={scopeOpen}
         onClose={() => setScopeOpen(false)}
         title="Filter Document Scope"
-        description="Specific documents select karein ya All Indexed par chhod dein."
+        description="Select specific documents to query or leave all indexed files selected."
       >
         <div className="space-y-4">
           {indexedDocs.length === 0 ? (
             <p className="text-sm text-[var(--muted-foreground)]">
-              Koi indexed document nahi mila.
+              No indexed documents found.
             </p>
           ) : (
             <div className="max-h-60 space-y-2 overflow-y-auto pr-1">

@@ -9,7 +9,7 @@ import { LoadingState } from "@/components/ui/state-views";
 
 /**
  * Route guard for workspace pages (/dashboard, /documents, /chat, etc.).
- * Unauthenticated users ko cleanly /login?next=... par redirect karta hai.
+ * Redirects unauthenticated users cleanly to /login?next=...
  */
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();

@@ -20,10 +20,10 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
     if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Is email se account already registered hai.",
+            detail="An account with this email is already registered.",
         )
 
-    # First registered user automatically Admin banega; baaki sab secure default "member" rahenge.
+    # First registered user becomes Admin automatically; all others default to "member".
     total_users = db.execute(select(func.count(User.id))).scalar_one()
     assigned_role = "admin" if total_users == 0 else "member"
 
@@ -60,13 +60,13 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
     if user is None or not verify_password(password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email ya password galat hai.",
+            detail="Invalid email or password.",
         )
 
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Yeh account deactivated hai. Admin se contact karein.",
+            detail="This account has been deactivated. Contact your workspace administrator.",
         )
 
     log_activity(

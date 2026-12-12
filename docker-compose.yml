@@ -1,6 +1,5 @@
 # Nexora AI - Local PostgreSQL + pgvector Setup
-# Yeh file Docker ke through sirf ek command (docker compose up -d) se
-# PostgreSQL 16 + pgvector extension ready kar degi.
+# Starts PostgreSQL 16 with the pgvector extension via a single command (docker compose up -d).
 
 services:
   postgres:

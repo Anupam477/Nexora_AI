@@ -27,7 +27,7 @@ class User(Base):
         nullable=False,
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    # Roles: "admin" | "member" (default hamesha "member" rakhte hain for security)
+    # Roles: "admin" | "member" (always defaults to "member" for security)
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="member")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(

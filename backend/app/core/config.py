@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
-    # Comma-separated frontend URLs jinko backend API access allowed hai
+    # Comma-separated frontend origins allowed to access the backend API
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     # PostgreSQL + pgvector connection string
@@ -58,23 +58,23 @@ class Settings(BaseSettings):
         return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
     def validate_runtime_security(self) -> list[str]:
-        """Production environment mein insecure defaults detect karein."""
+        """Detect insecure defaults in production environments."""
         warnings: list[str] = []
         if self.ENVIRONMENT.strip().lower() == "production":
             weak_markers = ("replace_with", "change", "dev-secret", "example")
             secret_lower = self.JWT_SECRET_KEY.lower()
             if len(self.JWT_SECRET_KEY) < 32 or any(m in secret_lower for m in weak_markers):
                 raise RuntimeError(
-                    "Production startup blocked: JWT_SECRET_KEY strong (32+ chars) aur non-default hona chahiye."
+                    "Production startup blocked: JWT_SECRET_KEY must be strong (32+ chars) and non-default."
                 )
             if not self.AUTH_COOKIE_SECURE:
-                warnings.append("AUTH_COOKIE_SECURE=false hai; HTTPS production mein true set karein.")
+                warnings.append("AUTH_COOKIE_SECURE=false; set true for HTTPS production.")
             if "*" in self.cors_origin_list:
-                warnings.append("CORS_ORIGINS mein wildcard '*' avoid karein.")
+                warnings.append("Avoid wildcard '*' in CORS_ORIGINS.")
         return warnings
 
 
 @lru_cache
 def get_settings() -> Settings:
-    """Return cached Settings instance taaki .env baar-baar disk se na padhna pade."""
+    """Return cached Settings instance to avoid re-reading .env from disk."""
     return Settings()

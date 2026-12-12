@@ -80,7 +80,7 @@ export function DashboardView() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Dashboard summary load nahi ho paaya. Backend server check karein.");
+        setError("Failed to load dashboard summary. Verify backend server is running.");
       }
     } finally {
       setLoading(false);
@@ -103,7 +103,7 @@ export function DashboardView() {
           setError(
             err instanceof ApiError
               ? err.message
-              : "Dashboard summary load nahi ho paaya. Backend server check karein."
+              : "Failed to load dashboard summary. Verify backend server is running."
           );
         }
       } finally {
@@ -239,8 +239,8 @@ export function DashboardView() {
               Welcome back, {data.user_name}
             </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
-              Apne documents manage karein, vector indexing progress track karein, aur
-              source citations ke saath AI Q&A start karein.
+              Manage your documents, track vector indexing progress, and start asking AI
+              questions backed by verifiable source citations.
             </p>
           </div>
 
@@ -485,7 +485,7 @@ export function DashboardView() {
                       Start in 3 Simple Steps
                     </h4>
                     <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                      Apni pehli PDF, DOCX, ya Excel file upload karke instant RAG search shuru karein.
+                      Upload your first PDF, DOCX, or Excel file to enable instant RAG search.
                     </p>
                   </div>
                   <Link
