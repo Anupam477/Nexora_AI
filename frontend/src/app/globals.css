@@ -126,3 +126,17 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--primary);
 }
+
+@keyframes nexora-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-nexora-float {
+  animation: nexora-float 6s ease-in-out infinite;
+}

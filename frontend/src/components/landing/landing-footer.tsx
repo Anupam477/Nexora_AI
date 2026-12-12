@@ -24,13 +24,13 @@ export function LandingFooter() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/status"
-              className={buttonVariants({ variant: "outline", size: "md" })}
+              className={buttonVariants({ variant: "outline", size: "md", className: "rounded-full px-5" })}
             >
               System Health
             </Link>
             <Link
               href="/dashboard"
-              className={buttonVariants({ variant: "primary", size: "md" })}
+              className={buttonVariants({ variant: "primary", size: "md", className: "rounded-full px-5" })}
             >
               Open Workspace
               <ArrowRight className="h-4 w-4" />
@@ -109,7 +109,7 @@ export function LandingFooter() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--muted-foreground)] sm:flex-row">
           <p>&copy; 2026 Nexora AI. Built for Enterprise Document Intelligence.</p>
-          <p className="font-mono">Phase 3 · Landing Page</p>
+          <p className="font-mono">Enterprise RAG · PWA Ready</p>
         </div>
       </div>
     </footer>

@@ -61,9 +61,9 @@ export function LandingPricing() {
       className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
     >
       <div className="mx-auto max-w-2xl text-center">
-        <Badge variant="warm" className="font-mono text-[11px]">
-          DEPLOYMENT OPTIONS
-        </Badge>
+        <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[var(--primary-deep)] uppercase">
+          Deployment Options
+        </p>
         <h2 className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
           Start Free Locally, Scale When Needed
         </h2>
@@ -128,7 +128,7 @@ export function LandingPricing() {
                       variant: tier.featured ? "primary" : "outline",
                       size: "md",
                     }),
-                    "w-full"
+                    "w-full rounded-full"
                   )}
                 >
                   {tier.ctaLabel}
@@ -141,7 +141,7 @@ export function LandingPricing() {
                       variant: tier.featured ? "primary" : "outline",
                       size: "md",
                     }),
-                    "w-full"
+                    "w-full rounded-full"
                   )}
                 >
                   {tier.ctaLabel}

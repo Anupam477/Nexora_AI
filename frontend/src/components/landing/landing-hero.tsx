@@ -1,254 +1,145 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
-  FileSpreadsheet,
-  FileText,
+  FileSearch,
   Lock,
-  Play,
   Sparkles,
 } from "lucide-react";
 
+import { CrystalJellyOrb } from "@/components/landing/crystal/crystal-jelly-orb";
 import { useAuth } from "@/components/auth/auth-provider";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-interface DemoScenario {
-  id: string;
-  label: string;
-  fileType: "PDF" | "DOCX" | "XLSX";
-  fileName: string;
-  question: string;
-  chunkMeta: string;
-  chunkExcerpt: string;
-  answer: string;
-  citation: string;
-}
-
-const DEMO_SCENARIOS: DemoScenario[] = [
-  {
-    id: "finance",
-    label: "Financial PDF",
-    fileType: "PDF",
-    fileName: "Q4_Enterprise_Report.pdf",
-    question: "What was our net recurring revenue growth in Q4?",
-    chunkMeta: "pgvector cosine: 0.94 · chunk #18 · access: finance-team",
-    chunkExcerpt:
-      "Net recurring revenue reached $14.8M in Q4, marking a 28% year-over-year increase driven by enterprise renewals.",
-    answer:
-      "Q4 net recurring revenue reached $14.8M, representing 28% YoY growth primarily led by enterprise contract renewals.",
-    citation: "Q4_Enterprise_Report.pdf · Page 14",
-  },
-  {
-    id: "hr",
-    label: "HR Policy DOCX",
-    fileType: "DOCX",
-    fileName: "Employee_Handbook_2026.docx",
-    question: "How many annual remote work days are approved?",
-    chunkMeta: "pgvector cosine: 0.91 · chunk #07 · access: all-staff",
-    chunkExcerpt:
-      "Full-time team members may work remotely up to 60 business days per calendar year with manager notification.",
-    answer:
-      "Approved full-time employees are eligible for up to 60 remote work business days per calendar year after notifying their manager.",
-    citation: "Employee_Handbook_2026.docx · Section 4.2",
-  },
-  {
-    id: "sales",
-    label: "Sales Sheet XLSX",
-    fileType: "XLSX",
-    fileName: "Regional_Sales_Targets.xlsx",
-    question: "Which region exceeded its Q3 target by the highest margin?",
-    chunkMeta: "pgvector cosine: 0.92 · chunk #11 · sheet: APAC_Summary",
-    chunkExcerpt:
-      "APAC recorded 118.4% target attainment ($4.2M actual vs $3.55M plan), ahead of EMEA (106.2%) and NA (103.8%).",
-    answer:
-      "APAC achieved the highest Q3 margin above target at 118.4% attainment ($4.2M actual vs $3.55M planned).",
-    citation: "Regional_Sales_Targets.xlsx · Sheet: APAC_Summary",
-  },
-];
-
-/** Hero section with original Nexora AI Interactive RAG Preview card */
+/**
+ * Editorial Split Hero pairing clean typographic hierarchy with
+ * an original 3D glass vault visual and floating RAG telemetry pills.
+ */
 export function LandingHero() {
-  const [activeId, setActiveId] = useState<string>(DEMO_SCENARIOS[0].id);
   const { isAuthenticated } = useAuth();
-  const scenario =
-    DEMO_SCENARIOS.find((item) => item.id === activeId) ?? DEMO_SCENARIOS[0];
 
   return (
-    <section className="relative overflow-hidden border-b border-[var(--border)]">
-      {/* Subtle Brand Ambient Glows (#8DB9F0, #E9E8F8, #F5B69E) */}
+    <section className="relative overflow-hidden border-b border-[var(--border)] bg-white dark:bg-[#0b0f1a]">
+      {/* Subtle Studio Ambient Radial Accents (#8DB9F0, #E9E8F8, #F5B69E) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-[#8db9f0]/25 blur-3xl"
+        className="pointer-events-none absolute -top-28 -left-28 h-[420px] w-[420px] rounded-full bg-[#8db9f0]/14 dark:bg-[#8db9f0]/12 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-[#e9e8f8]/70 dark:bg-[#8db9f0]/10 blur-3xl"
+        className="pointer-events-none absolute top-10 right-0 h-[440px] w-[440px] rounded-full bg-[#e9e8f8]/55 dark:bg-[#8db9f0]/10 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -bottom-24 h-[380px] w-[380px] rounded-full bg-[#f5b69e]/25 blur-3xl"
+        className="pointer-events-none absolute right-20 -bottom-24 h-72 w-72 rounded-full bg-[#f5b69e]/18 dark:bg-[#f5b69e]/10 blur-3xl"
       />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-24">
-        {/* Left Value Proposition */}
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:pt-20 lg:pb-24">
+        {/* Left Editorial Typography & CTAs */}
         <div className="space-y-6 lg:col-span-6">
-          <div className="inline-flex flex-wrap items-center gap-2">
-            <Badge variant="primary" className="px-3 py-1">
-              <Sparkles className="h-3.5 w-3.5" />
-              Enterprise RAG Platform
-            </Badge>
-            <Badge variant="warm" className="font-mono text-[11px]">
-              PDF · DOCX · EXCEL
-            </Badge>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)]/55 px-3.5 py-1.5 text-xs font-medium text-[var(--foreground)]">
+            <span className="h-2 w-2 rounded-full bg-[#3b76c4] dark:bg-[#8db9f0]" />
+            <span>Enterprise RAG Platform</span>
+            <span className="text-[var(--muted-foreground)]">·</span>
+            <span className="font-mono text-[11px] font-semibold text-[var(--warm-foreground)] dark:text-[var(--warm)]">
+              PDF · DOCX · XLSX
+            </span>
           </div>
 
-          <h1 className="font-[family-name:var(--font-jakarta)] text-4xl font-extrabold tracking-tight text-[var(--foreground)] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
-            Answers From Your{" "}
-            <span className="bg-gradient-to-r from-[#3b76c4] via-[#6b8ee6] to-[#d97757] dark:from-[#8db9f0] dark:via-[#e9e8f8] dark:to-[#f5b69e] bg-clip-text text-transparent">
-              Private Documents
+          <h1 className="font-[family-name:var(--font-jakarta)] text-4xl font-bold tracking-[-0.03em] text-slate-900 dark:text-[var(--foreground)] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
+            <span className="block text-slate-700 dark:text-slate-300 font-semibold">
+              Answers from your
             </span>
-            , Backed by Citations.
+            <span className="block bg-gradient-to-r from-[#284b7a] via-[#3b76c4] to-[#1e3a5f] dark:from-[#8db9f0] dark:via-[#e9e8f8] dark:to-[#f5b69e] bg-clip-text text-transparent">
+              Private Documents.
+            </span>
+            <span className="block font-extrabold">Backed by Citations.</span>
           </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-[var(--muted-foreground)] sm:text-lg">
-            Nexora AI lets teams upload PDFs, Word documents, and Excel workbooks, enforce
-            document-level permissions, and query internal knowledge with verifiable page
-            citations — zero hallucinations.
+          <p className="max-w-lg text-base leading-relaxed text-[var(--muted-foreground)] sm:text-[17px]">
+            Nexora AI turns private PDFs, DOCX files, and Excel workbooks into secure,
+            citation-backed answers — with document-level RBAC and zero hallucinations.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-3.5 pt-1">
             <Link
               href={isAuthenticated ? "/dashboard" : "/signup"}
-              className={buttonVariants({ variant: "primary", size: "lg" })}
+              className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#2563eb] dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]"
             >
               {isAuthenticated ? "Open Workspace" : "Get Started Free"}
               <ArrowRight className="h-4 w-4" />
             </Link>
+
             <a
-              href="#how-it-works"
-              className={buttonVariants({ variant: "secondary", size: "lg" })}
+              href="#live-preview"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-2xs transition-all hover:border-[var(--primary)] hover:bg-[var(--surface)]/55 dark:border-[var(--border)] dark:bg-[var(--card)] dark:text-[var(--foreground)]"
             >
-              <Play className="h-3.5 w-3.5" />
-              How RAG Works
+              Try Interactive Demo
+              <ArrowDown className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
             </a>
           </div>
 
-          <ul className="grid gap-2.5 pt-2 text-xs font-medium text-[var(--muted-foreground)] sm:grid-cols-2 sm:text-sm">
-            {[
-              "Permission-filtered pgvector search",
-              "Page & Excel sheet source citations",
-              "Strict out-of-context refusal",
-              "Multi-user & Admin RBAC isolation",
-            ].map((point) => (
-              <li key={point} className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--primary-deep)]" />
-                <span>{point}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--border)]/70 pt-5 text-xs font-medium text-[var(--muted-foreground)] sm:text-[13px]">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#3b76c4] dark:text-[#8db9f0]" />
+              Hybrid pgvector Search
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#3b76c4] dark:text-[#8db9f0]" />
+              Page & Sheet Citations
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#d97757] dark:text-[#f5b69e]" />
+              Strict RBAC Isolation
+            </span>
+          </div>
         </div>
 
-        {/* Right Interactive RAG Preview Card */}
-        <div className="lg:col-span-6">
-          <div className="rounded-3xl border border-[var(--border)] bg-[var(--card)]/95 p-4 shadow-xl backdrop-blur-md sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3.5">
-              <div className="flex items-center gap-2">
-                <Lock className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
-                <span className="font-mono text-xs font-semibold text-[var(--foreground)]">
-                  Interactive RAG Preview
-                </span>
-              </div>
-              <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[var(--muted-foreground)]">
-                Simulated Sample Data
-              </span>
-            </div>
-
-            {/* Scenario Selector Tabs */}
+        {/* Right Architectural 3D Stage + Floating Citation Telemetry */}
+        <div className="relative flex min-w-0 w-full items-center justify-center lg:col-span-6">
+          <div className="relative mx-auto w-full min-w-0 max-w-[490px]">
+            {/* Ambient studio glow behind interactive 3D jelly crystal */}
             <div
-              role="tablist"
-              aria-label="Document type preview scenarios"
-              className="mt-4 grid grid-cols-3 gap-2"
-            >
-              {DEMO_SCENARIOS.map((item) => {
-                const selected = item.id === activeId;
-                const Icon =
-                  item.fileType === "XLSX" ? FileSpreadsheet : FileText;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveId(item.id)}
-                    className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer",
-                      selected
-                        ? "border-[var(--primary)] bg-[var(--primary)]/30 text-[var(--foreground)] shadow-2xs"
-                        : "border-[var(--border)] bg-[var(--surface)]/45 text-[var(--muted-foreground)] hover:bg-[var(--surface)]"
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-8 rounded-full bg-gradient-to-tr from-[#8db9f0]/22 via-[#e9e8f8]/45 to-[#f5b69e]/22 blur-2xl"
+            />
+
+            {/* Real Interactive Crystal Jelly Orb */}
+            <div className="relative z-10">
+              <CrystalJellyOrb />
             </div>
 
-            <div key={scenario.id} className="mt-4 space-y-3.5 transition-all">
-                {/* User Question */}
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/70 p-3.5">
-                  <p className="font-mono text-[10px] font-semibold text-[var(--muted-foreground)] uppercase">
-                    User Question
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
-                    &ldquo;{scenario.question}&rdquo;
-                  </p>
-                </div>
+            {/* Floating Telemetry Pill 1: Verified Source Citation */}
+            <div className="pointer-events-none animate-nexora-float [animation-delay:0.8s] absolute top-1 -right-3 z-20 hidden rounded-2xl border border-[var(--border)] bg-white/90 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex sm:items-center sm:gap-2.5 dark:bg-[#111827]/95">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#8db9f0]/25 text-[#2563eb] dark:text-[#8db9f0]">
+                <FileSearch className="h-3.5 w-3.5" />
+              </span>
+              <div className="leading-tight">
+                <p className="font-mono text-[10px] font-semibold text-[#2563eb] dark:text-[#8db9f0]">
+                  [S1] Page 14 · 94% match
+                </p>
+                <p className="text-[11px] font-semibold text-[var(--foreground)]">
+                  Q4_Enterprise_Report.pdf
+                </p>
+              </div>
+            </div>
 
-                {/* Retrieved Chunk */}
-                <div className="rounded-2xl border border-dashed border-[var(--primary)]/60 bg-[var(--primary)]/10 p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-semibold text-[var(--primary-deep)] uppercase">
-                      Retrieved Vector Context
-                    </span>
-                    <span className="font-mono text-[10px] text-[var(--muted-foreground)]">
-                      {scenario.chunkMeta}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                    &ldquo;{scenario.chunkExcerpt}&rdquo;
-                  </p>
-                </div>
-
-                {/* Grounded AI Answer + Citation */}
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
-                      Nexora AI Response
-                    </span>
-                    <Badge variant="warm" className="font-mono text-[10px]">
-                      {scenario.fileType} Grounded
-                    </Badge>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--foreground)]">
-                    {scenario.answer}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-2.5">
-                    <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
-                      Source Citation:
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--foreground)]">
-                      <FileText className="h-3 w-3 text-[var(--primary-deep)]" />
-                      {scenario.citation}
-                    </span>
-                  </div>
-                </div>
+            {/* Floating Telemetry Pill 2: RBAC Scope & Grounding */}
+            <div className="pointer-events-none animate-nexora-float [animation-delay:1.6s] absolute bottom-2 -left-4 z-20 hidden rounded-2xl border border-[var(--border)] bg-white/90 px-3.5 py-2.5 shadow-md backdrop-blur-md sm:flex sm:items-center sm:gap-2.5 dark:bg-[#111827]/95">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f5b69e]/35 text-[#8a3a1e] dark:text-[#f5b69e]">
+                <Lock className="h-3.5 w-3.5" />
+              </span>
+              <div className="leading-tight">
+                <p className="flex items-center gap-1 text-[11px] font-semibold text-[var(--foreground)]">
+                  <Sparkles className="h-3 w-3 text-[#2563eb] dark:text-[#8db9f0]" />
+                  Document Grounded
+                </p>
+                <p className="font-mono text-[10px] text-[var(--muted-foreground)]">
+                  Scoped RBAC · Zero Hallucinations
+                </p>
+              </div>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { LandingChallenge } from "@/components/landing/landing-challenge";
 import { LandingFeatures } from "@/components/landing/landing-features";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHero } from "@/components/landing/landing-hero";
@@ -34,6 +35,7 @@ export default function LandingPage() {
       <LandingNavbar />
       <main className="flex-1">
         <LandingHero />
+        <LandingChallenge />
         <LandingFeatures />
         <LandingWorkflow />
         <LandingPricing />
