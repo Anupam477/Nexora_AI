@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+
+import { LandingFeatures } from "@/components/landing/landing-features";
+import { LandingFooter } from "@/components/landing/landing-footer";
+import { LandingHero } from "@/components/landing/landing-hero";
+import { LandingNavbar } from "@/components/landing/landing-navbar";
+import { LandingPricing } from "@/components/landing/landing-pricing";
+import { LandingWorkflow } from "@/components/landing/landing-workflow";
+
+export const metadata: Metadata = {
+  title: "Nexora AI — Enterprise RAG Document Intelligence Platform",
+  description:
+    "Upload PDF, DOCX, and Excel documents, enforce document-level permissions, and get accurate AI answers with verifiable page citations.",
+  keywords: [
+    "Nexora AI",
+    "Enterprise RAG",
+    "Retrieval-Augmented Generation",
+    "Document Q&A",
+    "pgvector",
+    "PDF AI Chat",
+    "Source Citations",
+  ],
+  openGraph: {
+    title: "Nexora AI — Enterprise RAG Document Intelligence Platform",
+    description:
+      "Ask questions across private PDF, DOCX, and Excel files with accurate source citations and access control.",
+    type: "website",
+  },
+};
+
+export default function LandingPage() {
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <LandingNavbar />
+      <main className="flex-1">
+        <LandingHero />
+        <LandingFeatures />
+        <LandingWorkflow />
+        <LandingPricing />
+      </main>
+      <LandingFooter />
+    </div>
+  );
+}

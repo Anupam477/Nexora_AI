@@ -1,0 +1,27 @@
+# Nexora AI - Local PostgreSQL + pgvector Setup
+# Yeh file Docker ke through sirf ek command (docker compose up -d) se
+# PostgreSQL 16 + pgvector extension ready kar degi.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: nexora_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexora_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexora_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-nexora_ai}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - nexora_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexora_user} -d ${POSTGRES_DB:-nexora_ai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  nexora_pgdata:
+    driver: local

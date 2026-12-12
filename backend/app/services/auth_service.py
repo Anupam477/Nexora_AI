@@ -1,0 +1,80 @@
+"""Business logic for user registration and authentication."""
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.security import hash_password, verify_password
+from app.models.user import User
+from app.schemas.auth import RegisterRequest
+from app.services.dashboard_service import log_activity
+
+
+def register_user(db: Session, payload: RegisterRequest) -> User:
+    """Create a new user account after validating email uniqueness."""
+    normalized_email = payload.email.strip().lower()
+
+    existing = db.execute(
+        select(User).where(User.email == normalized_email)
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Is email se account already registered hai.",
+        )
+
+    # First registered user automatically Admin banega; baaki sab secure default "member" rahenge.
+    total_users = db.execute(select(func.count(User.id))).scalar_one()
+    assigned_role = "admin" if total_users == 0 else "member"
+
+    user = User(
+        full_name=payload.full_name,
+        email=normalized_email,
+        password_hash=hash_password(payload.password),
+        role=assigned_role,
+        is_active=True,
+    )
+    db.add(user)
+    db.flush()
+    log_activity(
+        db=db,
+        user_id=user.id,
+        action="account_created",
+        description=f"Account created with {assigned_role} role.",
+        resource_type="auth",
+        resource_id=str(user.id),
+        commit=False,
+    )
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def authenticate_user(db: Session, email: str, password: str) -> User:
+    """Verify email and password; raise 401/403 on invalid or disabled accounts."""
+    normalized_email = email.strip().lower()
+    user = db.execute(
+        select(User).where(User.email == normalized_email)
+    ).scalar_one_or_none()
+
+    if user is None or not verify_password(password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email ya password galat hai.",
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Yeh account deactivated hai. Admin se contact karein.",
+        )
+
+    log_activity(
+        db=db,
+        user_id=user.id,
+        action="signed_in",
+        description="Signed in to Nexora AI workspace.",
+        resource_type="auth",
+        resource_id=str(user.id),
+    )
+    return user

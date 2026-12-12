@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/* Tailwind v4 class-based dark mode enable karne ke liye */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Nexora AI Design System Tokens
+  Exact Color Order specified by User:
+  1. #8DB9F0 (Sky Periwinkle) — Primary brand accent & interactive focus
+  2. #E9E8F8 (Lavender Mist)  — Secondary surface, soft panels & AI surfaces
+  3. #F5B69E (Warm Peach)     — Tertiary warm accent, badges & highlights
+*/
+:root {
+  --background: #f7f7fc;
+  --foreground: #0f172a;
+  --muted: #ecebf8;
+  --muted-foreground: #475569;
+
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --surface: #e9e8f8;
+  --surface-foreground: #1e293b;
+
+  --primary: #8db9f0;
+  --primary-hover: #73a7ea;
+  --primary-deep: #2563eb;
+  --primary-foreground: #081226;
+
+  --warm: #f5b69e;
+  --warm-hover: #efa386;
+  --warm-foreground: #5b2310;
+
+  --border: #dcdaf0;
+  --ring: #8db9f0;
+
+  --success-bg: #dcfce7;
+  --success-fg: #166534;
+  --danger-bg: #fee2e2;
+  --danger-fg: #991b1b;
+}
+
+.dark {
+  --background: #0b0f1a;
+  --foreground: #e9e8f8;
+  --muted: #161d30;
+  --muted-foreground: #9ba8c7;
+
+  --card: #111827;
+  --card-foreground: #e9e8f8;
+  --surface: #1a2236;
+  --surface-foreground: #e9e8f8;
+
+  --primary: #8db9f0;
+  --primary-hover: #a2c6f4;
+  --primary-deep: #8db9f0;
+  --primary-foreground: #081226;
+
+  --warm: #f5b69e;
+  --warm-hover: #f8c6b3;
+  --warm-foreground: #3a1408;
+
+  --border: #25304a;
+  --ring: #8db9f0;
+
+  --success-bg: #052e16;
+  --success-fg: #86efac;
+  --danger-bg: #450a0a;
+  --danger-fg: #fca5a5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-warm: var(--warm);
+  --color-warm-hover: var(--warm-hover);
+  --color-warm-foreground: var(--warm-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta);
+  --font-mono: var(--font-jetbrains);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Keyboard navigation ke liye accessible focus ring */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
