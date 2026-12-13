@@ -8,11 +8,12 @@ from typing import Protocol, Sequence
 
 from google import genai
 from google.genai import types
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models.document import Document, DocumentChunk, DocumentPermission
+from app.core.permissions import indexed_document_filters
+from app.models.document import Document, DocumentChunk
 from app.models.user import User
 from app.rag.embeddings import EmbeddingProvider
 from app.rag.retriever import RetrievedChunk, similarity_search
@@ -191,6 +192,27 @@ def compute_lexical_score(query: str, content: str) -> float:
     return round(min(1.0, coverage + phrase_bonus), 4)
 
 
+def _build_keyword_chunk(
+    chunk: DocumentChunk, doc: Document, lex_score: float
+) -> AdvancedRetrievedChunk:
+    return AdvancedRetrievedChunk(
+        chunk_id=chunk.id,
+        document_id=doc.id,
+        document_title=doc.title,
+        filename=doc.filename,
+        file_type=doc.file_type,
+        chunk_index=chunk.chunk_index,
+        page_number=chunk.page_number,
+        sheet_name=chunk.sheet_name,
+        content=chunk.content,
+        similarity_score=lex_score,
+        vector_score=0.0,
+        keyword_score=lex_score,
+        rerank_score=lex_score,
+        retrieval_mode="keyword",
+    )
+
+
 def keyword_search(
     db: Session,
     current_user: User,
@@ -203,21 +225,7 @@ def keyword_search(
     if not cleaned_query:
         return []
 
-    shared_doc_ids = select(DocumentPermission.document_id).where(
-        DocumentPermission.user_id == current_user.id
-    )
-    permission_filter = or_(
-        Document.owner_id == current_user.id,
-        Document.id.in_(shared_doc_ids),
-    )
-
-    doc_filters = [
-        permission_filter,
-        Document.status == "ready",
-        Document.rag_status == "indexed",
-    ]
-    if document_ids:
-        doc_filters.append(Document.id.in_(document_ids))
+    doc_filters = indexed_document_filters(current_user.id, document_ids)
 
     dialect_name = db.bind.dialect.name if db.bind is not None else "sqlite"
 
@@ -240,24 +248,7 @@ def keyword_search(
                 compute_lexical_score(cleaned_query, chunk.content),
                 round(min(1.0, float(fts_rank or 0.0)), 4),
             )
-            results.append(
-                AdvancedRetrievedChunk(
-                    chunk_id=chunk.id,
-                    document_id=doc.id,
-                    document_title=doc.title,
-                    filename=doc.filename,
-                    file_type=doc.file_type,
-                    chunk_index=chunk.chunk_index,
-                    page_number=chunk.page_number,
-                    sheet_name=chunk.sheet_name,
-                    content=chunk.content,
-                    similarity_score=lex_score,
-                    vector_score=0.0,
-                    keyword_score=lex_score,
-                    rerank_score=lex_score,
-                    retrieval_mode="keyword",
-                )
-            )
+            results.append(_build_keyword_chunk(chunk, doc, lex_score))
         if results:
             return results
 
@@ -272,24 +263,7 @@ def keyword_search(
     for chunk, doc in rows:
         lex_score = compute_lexical_score(cleaned_query, chunk.content)
         if lex_score > 0.0:
-            scored.append(
-                AdvancedRetrievedChunk(
-                    chunk_id=chunk.id,
-                    document_id=doc.id,
-                    document_title=doc.title,
-                    filename=doc.filename,
-                    file_type=doc.file_type,
-                    chunk_index=chunk.chunk_index,
-                    page_number=chunk.page_number,
-                    sheet_name=chunk.sheet_name,
-                    content=chunk.content,
-                    similarity_score=lex_score,
-                    vector_score=0.0,
-                    keyword_score=lex_score,
-                    rerank_score=lex_score,
-                    retrieval_mode="keyword",
-                )
-            )
+            scored.append(_build_keyword_chunk(chunk, doc, lex_score))
 
     scored.sort(key=lambda item: item.keyword_score, reverse=True)
     return scored[:top_k]

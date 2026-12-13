@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowLeft,
   FileText,
   KeyRound,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,10 +28,10 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/ui/state-views";
+import { useAsyncData } from "@/hooks/use-async-data";
 import {
   adminGrantDocumentPermission,
   adminRevokeDocumentPermission,
-  ApiError,
   fetchAdminDocuments,
   fetchAdminOverview,
   fetchAdminPermissions,
@@ -39,6 +39,7 @@ import {
   updateAdminUserRole,
   updateAdminUserStatus,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import { formatBytes, formatRelativeTime } from "@/lib/formatters";
 import type {
   AdminDocumentItem,
@@ -49,19 +50,19 @@ import type {
 
 type AdminTab = "users" | "documents" | "permissions";
 
+interface AdminBundle {
+  overview: AdminOverview;
+  users: AdminUserItem[];
+  documents: AdminDocumentItem[];
+  permissions: AdminPermissionEntry[];
+}
+
 /** Admin-only workspace control panel for users, documents, and permissions */
 export function AdminView() {
   const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>("users");
 
-  const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [users, setUsers] = useState<AdminUserItem[]>([]);
-  const [documents, setDocuments] = useState<AdminDocumentItem[]>([]);
-  const [permissions, setPermissions] = useState<AdminPermissionEntry[]>([]);
-
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [grantDoc, setGrantDoc] = useState<AdminDocumentItem | null>(null);
@@ -71,67 +72,25 @@ export function AdminView() {
 
   const isAdmin = currentUser?.role === "admin";
 
-  const loadAll = useCallback(async () => {
-    if (!isAdmin) {
-      setLoading(false);
-      return;
-    }
-    try {
-      const [ov, us, ds, ps] = await Promise.all([
-        fetchAdminOverview(),
-        fetchAdminUsers(search),
-        fetchAdminDocuments(search),
-        fetchAdminPermissions(),
-      ]);
-      setOverview(ov);
-      setUsers(us);
-      setDocuments(ds);
-      setPermissions(ps);
-      setError(null);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to load admin data."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [isAdmin, search]);
+  const fetcher = useCallback(async (): Promise<AdminBundle> => {
+    const [overview, users, documents, permissions] = await Promise.all([
+      fetchAdminOverview(),
+      fetchAdminUsers(search),
+      fetchAdminDocuments(search),
+      fetchAdminPermissions(),
+    ]);
+    return { overview, users, documents, permissions };
+  }, [search]);
 
-  useEffect(() => {
-    if (!isAdmin) {
-      return;
-    }
-    let active = true;
-    async function init() {
-      try {
-        const [ov, us, ds, ps] = await Promise.all([
-          fetchAdminOverview(),
-          fetchAdminUsers(search),
-          fetchAdminDocuments(search),
-          fetchAdminPermissions(),
-        ]);
-        if (active) {
-          setOverview(ov);
-          setUsers(us);
-          setDocuments(ds);
-          setPermissions(ps);
-          setError(null);
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError ? err.message : "Failed to load admin data."
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void init();
-    return () => {
-      active = false;
-    };
-  }, [isAdmin, search]);
+  const { data, setData, loading, error, reload } = useAsyncData<AdminBundle>(
+    fetcher,
+    { enabled: isAdmin, fallbackError: "Failed to load admin data." }
+  );
+
+  const overview = data?.overview ?? null;
+  const users = data?.users ?? [];
+  const documents = data?.documents ?? [];
+  const permissions = data?.permissions ?? [];
 
   if (currentUser && !isAdmin) {
     return (
@@ -162,18 +121,27 @@ export function AdminView() {
     );
   }
 
+  const applyUserUpdate = async (updated: AdminUserItem) => {
+    const ov = await fetchAdminOverview();
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            overview: ov,
+            users: prev.users.map((u) => (u.id === updated.id ? updated : u)),
+          }
+        : prev
+    );
+  };
+
   const handleToggleRole = async (target: AdminUserItem) => {
     setActionError(null);
     const nextRole = target.role === "admin" ? "member" : "admin";
     try {
       const updated = await updateAdminUserRole(target.id, nextRole);
-      setUsers((prev) => prev.map((u) => (u.id === target.id ? updated : u)));
-      const ov = await fetchAdminOverview();
-      setOverview(ov);
+      await applyUserUpdate(updated);
     } catch (err) {
-      setActionError(
-        err instanceof ApiError ? err.message : "Failed to update user role."
-      );
+      setActionError(getErrorMessage(err, "Failed to update user role."));
     }
   };
 
@@ -181,13 +149,9 @@ export function AdminView() {
     setActionError(null);
     try {
       const updated = await updateAdminUserStatus(target.id, !target.is_active);
-      setUsers((prev) => prev.map((u) => (u.id === target.id ? updated : u)));
-      const ov = await fetchAdminOverview();
-      setOverview(ov);
+      await applyUserUpdate(updated);
     } catch (err) {
-      setActionError(
-        err instanceof ApiError ? err.message : "Failed to update user status."
-      );
+      setActionError(getErrorMessage(err, "Failed to update user status."));
     }
   };
 
@@ -204,11 +168,9 @@ export function AdminView() {
       );
       setGrantDoc(null);
       setGrantEmail("");
-      await loadAll();
+      await reload();
     } catch (err) {
-      setActionError(
-        err instanceof ApiError ? err.message : "Failed to grant permission."
-      );
+      setActionError(getErrorMessage(err, "Failed to grant permission."));
     } finally {
       setGranting(false);
     }
@@ -218,11 +180,9 @@ export function AdminView() {
     setActionError(null);
     try {
       await adminRevokeDocumentPermission(permissionId);
-      await loadAll();
+      await reload();
     } catch (err) {
-      setActionError(
-        err instanceof ApiError ? err.message : "Failed to revoke permission."
-      );
+      setActionError(getErrorMessage(err, "Failed to revoke permission."));
     }
   };
 
@@ -231,7 +191,7 @@ export function AdminView() {
   }
 
   if (error) {
-    return <ErrorState message={error} onRetry={() => void loadAll()} />;
+    return <ErrorState message={error} onRetry={() => void reload()} />;
   }
 
   return (
@@ -297,15 +257,7 @@ export function AdminView() {
         </div>
       ) : null}
 
-      {actionError ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-2xl border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3.5 text-xs font-medium text-[var(--danger-fg)]"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{actionError}</span>
-        </div>
-      ) : null}
+      {actionError ? <AlertBanner message={actionError} /> : null}
 
       {/* Main Tabbed Console */}
       <Card>
@@ -315,7 +267,7 @@ export function AdminView() {
               <ShieldCheck className="h-5 w-5 text-[var(--primary-deep)]" />
               <CardTitle>Workspace Governance</CardTitle>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => void loadAll()}>
+            <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
             </Button>

@@ -17,16 +17,16 @@ export function LandingFooter() {
               Ready to Explore the Nexora AI Workspace?
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
-              Inspect the UI Foundation, test Light/Dark modes, and verify live FastAPI +
-              pgvector system health.
+              Upload your PDF, DOCX, and Excel reports to start asking citation-grounded
+              AI questions in seconds.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/status"
+              href="/login"
               className={buttonVariants({ variant: "outline", size: "md", className: "rounded-full px-5" })}
             >
-              System Health
+              Sign In
             </Link>
             <Link
               href="/dashboard"
@@ -99,8 +99,8 @@ export function LandingFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/status" className="hover:text-[var(--foreground)]">
-                  System Status
+                <Link href="/analytics" className="hover:text-[var(--foreground)]">
+                  Analytics
                 </Link>
               </li>
             </ul>

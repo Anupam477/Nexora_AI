@@ -197,22 +197,43 @@ def list_conversations(
         .where(Conversation.user_id == current_user.id)
         .order_by(desc(Conversation.updated_at))
     ).scalars().all()
+    if not convos:
+        return []
+
+    convo_ids = [c.id for c in convos]
+    msg_counts = dict(
+        db.execute(
+            select(Message.conversation_id, func.count(Message.id))
+            .where(Message.conversation_id.in_(convo_ids))
+            .group_by(Message.conversation_id)
+        ).all()
+    )
+
+    ranked_msgs = (
+        select(
+            Message.conversation_id.label("conversation_id"),
+            Message.content.label("content"),
+            func.row_number()
+            .over(partition_by=Message.conversation_id, order_by=desc(Message.created_at))
+            .label("rn"),
+        )
+        .where(Message.conversation_id.in_(convo_ids))
+        .subquery()
+    )
+    last_msg_map = dict(
+        db.execute(
+            select(ranked_msgs.c.conversation_id, ranked_msgs.c.content).where(
+                ranked_msgs.c.rn == 1
+            )
+        ).all()
+    )
 
     summaries: list[ConversationSummaryResponse] = []
     for convo in convos:
-        msg_count = db.execute(
-            select(func.count(Message.id)).where(Message.conversation_id == convo.id)
-        ).scalar_one()
-        last_msg = db.execute(
-            select(Message)
-            .where(Message.conversation_id == convo.id)
-            .order_by(desc(Message.created_at))
-            .limit(1)
-        ).scalar_one_or_none()
-
+        last_content = last_msg_map.get(convo.id)
         preview = None
-        if last_msg is not None:
-            raw = " ".join(last_msg.content.split())
+        if last_content is not None:
+            raw = " ".join(last_content.split())
             preview = raw[:110] + "..." if len(raw) > 110 else raw
 
         summaries.append(
@@ -220,7 +241,7 @@ def list_conversations(
                 id=convo.id,
                 title=convo.title,
                 selected_doc_ids=[uuid.UUID(d) for d in (convo.selected_doc_ids or [])],
-                message_count=int(msg_count),
+                message_count=int(msg_counts.get(convo.id, 0)),
                 last_message_preview=preview,
                 created_at=convo.created_at,
                 updated_at=convo.updated_at,

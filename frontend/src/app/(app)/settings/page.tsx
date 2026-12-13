@@ -28,7 +28,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormField, Input } from "@/components/ui/input";
-import { ApiError, updateUserProfile } from "@/lib/api";
+import { updateUserProfile } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -58,9 +59,7 @@ export default function SettingsPage() {
       await refreshUser();
       setSaveMsg("Profile name successfully updated!");
     } catch (err) {
-      setSaveErr(
-        err instanceof ApiError ? err.message : "Failed to update profile."
-      );
+      setSaveErr(getErrorMessage(err, "Failed to update profile."));
     } finally {
       setSaving(false);
     }

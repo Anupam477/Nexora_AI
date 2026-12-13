@@ -4,11 +4,12 @@ import math
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.permissions import accessible_document_filter
 from app.models.chat import Conversation, Message
-from app.models.document import Document, DocumentPermission
+from app.models.document import Document
 from app.models.user import User
 from app.schemas.analytics import (
     AnalyticsOverviewResponse,
@@ -17,10 +18,14 @@ from app.schemas.analytics import (
 )
 
 
-def _utc_date_key(dt: datetime) -> str:
+def _to_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
-        return dt.strftime("%Y-%m-%d")
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%d")
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _utc_date_key(dt: datetime) -> str:
+    return _to_utc(dt).strftime("%Y-%m-%d")
 
 
 def get_user_analytics(
@@ -34,16 +39,8 @@ def get_user_analytics(
     start_dt = datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
 
     # 1. Accessible documents (owned + shared)
-    shared_ids = select(DocumentPermission.document_id).where(
-        DocumentPermission.user_id == current_user.id
-    )
     docs = db.execute(
-        select(Document).where(
-            or_(
-                Document.owner_id == current_user.id,
-                Document.id.in_(shared_ids),
-            )
-        )
+        select(Document).where(accessible_document_filter(current_user.id))
     ).scalars().all()
     doc_map = {str(d.id): d for d in docs}
 
@@ -60,11 +57,7 @@ def get_user_analytics(
             indexed_docs += 1
         total_chunks += int(doc.indexed_chunks or 0)
 
-        created_utc = (
-            doc.created_at.replace(tzinfo=timezone.utc)
-            if doc.created_at.tzinfo is None
-            else doc.created_at.astimezone(timezone.utc)
-        )
+        created_utc = _to_utc(doc.created_at)
         if created_utc >= start_dt:
             key = _utc_date_key(created_utc)
             uploads_by_day[key] = uploads_by_day.get(key, 0) + 1
@@ -108,11 +101,7 @@ def get_user_analytics(
     citation_counts: dict[str, int] = {}
 
     for msg in assistant_msgs:
-        created_utc = (
-            msg.created_at.replace(tzinfo=timezone.utc)
-            if msg.created_at.tzinfo is None
-            else msg.created_at.astimezone(timezone.utc)
-        )
+        created_utc = _to_utc(msg.created_at)
         if created_utc >= start_dt:
             key = _utc_date_key(created_utc)
             queries_by_day.setdefault(key, []).append(int(msg.latency_ms or 0))

@@ -1,34 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
-  AlertCircle,
+  ArrowRight,
+  ArrowUp,
   BookOpen,
   Check,
-  FileSpreadsheet,
-  FileText,
+  FileSearch,
   Filter,
   FolderOpen,
+  ListChecks,
   MessageSquarePlus,
   MessagesSquare,
   Pencil,
-  SendHorizontal,
-  ShieldAlert,
+  Search,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 
-import { ChatMarkdown } from "@/components/chat/chat-markdown";
+import {
+  ChatMessageItem,
+  ChatThinkingIndicator,
+  getDisplayCitations,
+} from "@/components/chat/chat-message-item";
 import { SourceInspectorPanel } from "@/components/chat/source-inspector-panel";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/state-views";
 import {
-  ApiError,
   askChatQuestion,
   deleteConversation,
   fetchConversationDetail,
@@ -36,6 +42,7 @@ import {
   fetchDocuments,
   renameConversation,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import { formatRelativeTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type {
@@ -50,36 +57,65 @@ interface ChatWorkspaceProps {
 }
 
 const STARTER_PROMPTS = [
-  "Summarize the key takeaways from my uploaded documents.",
-  "What important metrics, dates, or financial numbers are mentioned?",
-  "List any policies, rules, or action items found in these files.",
+  {
+    icon: Sparkles,
+    label: "Executive Summary",
+    prompt: "Summarize the key takeaways from my uploaded documents.",
+  },
+  {
+    icon: FileSearch,
+    label: "Key Metrics & Figures",
+    prompt: "What important metrics, dates, or financial numbers are mentioned?",
+  },
+  {
+    icon: ListChecks,
+    label: "Policies & Action Items",
+    prompt: "List any policies, rules, or action items found in these files.",
+  },
 ];
 
-/** Filter displayed citations to labels actually referenced in the message text when present. */
-function getDisplayCitations(msg: ChatMessage): CitationItem[] {
-  if (msg.citations.length === 0) return [];
-  const referenced = new Set<string>();
-  const matches = msg.content.matchAll(/\[(S\d+(?:\s*,\s*S\d+)*)\]/g);
-  for (const match of matches) {
-    const labels = match[1].match(/S\d+/g);
-    if (labels) {
-      for (const label of labels) referenced.add(label);
-    }
-  }
-  if (referenced.size === 0) return msg.citations;
-  const matched = msg.citations.filter((c) => referenced.has(c.citation_label));
-  return matched.length > 0 ? matched : msg.citations;
+function createOptimisticUserMessage(
+  seq: number,
+  convoId: string | null,
+  content: string
+): ChatMessage {
+  return {
+    id: `temp-user-${seq}`,
+    conversation_id: convoId ?? "pending",
+    role: "user",
+    content,
+    citations: [],
+    is_grounded: true,
+    latency_ms: null,
+    model_name: null,
+    created_at: "",
+  };
+}
+
+function getLatestCitationsState(msgs: ChatMessage[]): {
+  citations: CitationItem[];
+  selectedLabel: string | null;
+} {
+  const lastGrounded = [...msgs]
+    .reverse()
+    .find((m) => m.role === "assistant" && getDisplayCitations(m).length > 0);
+  if (!lastGrounded) return { citations: [], selectedLabel: null };
+  const citations = getDisplayCitations(lastGrounded);
+  return { citations, selectedLabel: citations[0]?.citation_label ?? null };
 }
 
 /**
  * 3-Pane Enterprise RAG Chat Workspace:
- * Left: Conversations | Center: Q&A Stream + Citations | Right: Source Inspector.
+ * Left: Animated Conversations Sidebar | Center: Grounded Q&A Stream + Composer | Right: Source Inspector.
  */
 export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const tempSeqRef = useRef(0);
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [threadSearch, setThreadSearch] = useState("");
   const [activeConvoId, setActiveConvoId] = useState<string | null>(
     initialConversationId ?? null
   );
@@ -106,37 +142,19 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
 
-  const selectLatestCitations = useCallback((msgs: ChatMessage[]) => {
-    const lastGrounded = [...msgs]
-      .reverse()
-      .find((m) => m.role === "assistant" && getDisplayCitations(m).length > 0);
-    if (lastGrounded) {
-      const displayCitations = getDisplayCitations(lastGrounded);
-      setActiveCitations(displayCitations);
-      setSelectedCitationLabel(displayCitations[0]?.citation_label ?? null);
-    } else {
-      setActiveCitations([]);
-      setSelectedCitationLabel(null);
-    }
-  }, []);
-
-  const loadSidebarAndDocs = useCallback(async () => {
-    const [convos, docs] = await Promise.all([
-      fetchConversations(),
-      fetchDocuments({ status: "ready" }),
-    ]);
-    setConversations(convos);
-    setIndexedDocs(docs.filter((doc) => doc.rag_status === "indexed"));
-    return convos;
-  }, []);
-
   useEffect(() => {
     let active = true;
 
     async function bootstrap() {
       try {
-        const convos = await loadSidebarAndDocs();
+        const [convos, docs] = await Promise.all([
+          fetchConversations(),
+          fetchDocuments({ status: "ready" }),
+        ]);
         if (!active) return;
+
+        setConversations(convos);
+        setIndexedDocs(docs.filter((doc) => doc.rag_status === "indexed"));
 
         const targetId = initialConversationId ?? convos[0]?.id ?? null;
         if (targetId) {
@@ -146,15 +164,13 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           setActiveTitle(detail.title);
           setMessages(detail.messages);
           setSelectedDocIds(detail.selected_doc_ids);
-          selectLatestCitations(detail.messages);
+          const latest = getLatestCitationsState(detail.messages);
+          setActiveCitations(latest.citations);
+          setSelectedCitationLabel(latest.selectedLabel);
         }
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Failed to load AI Chat workspace."
-          );
+          setError(getErrorMessage(err, "Failed to load AI Chat workspace."));
         }
       } finally {
         if (active) setLoadingInit(false);
@@ -165,29 +181,40 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     return () => {
       active = false;
     };
-  }, [initialConversationId, loadSidebarAndDocs, selectLatestCitations]);
+  }, [initialConversationId]);
 
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      scrollRef.current.scrollTo({
+        top: scrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
     }
   }, [messages, sending]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [question]);
 
   const handleOpenConversation = async (convoId: string) => {
     setThreadsDrawerOpen(false);
     setLoadingThread(true);
     setError(null);
+    setLastRewrittenQuery(null);
     try {
       const detail = await fetchConversationDetail(convoId);
       setActiveConvoId(detail.id);
       setActiveTitle(detail.title);
       setMessages(detail.messages);
       setSelectedDocIds(detail.selected_doc_ids);
-      selectLatestCitations(detail.messages);
+      const latest = getLatestCitationsState(detail.messages);
+      setActiveCitations(latest.citations);
+      setSelectedCitationLabel(latest.selectedLabel);
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to load conversation."
-      );
+      setError(getErrorMessage(err, "Failed to load conversation."));
     } finally {
       setLoadingThread(false);
     }
@@ -211,9 +238,18 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     const text = (overrideText ?? question).trim();
     if (text.length < 2 || sending) return;
 
+    tempSeqRef.current += 1;
+    const optimisticMsg = createOptimisticUserMessage(
+      tempSeqRef.current,
+      activeConvoId,
+      text
+    );
+    const tempUserId = optimisticMsg.id;
+
     setSending(true);
     setError(null);
     setLastRewrittenQuery(null);
+    setMessages((prev) => [...prev, optimisticMsg]);
     if (!overrideText) setQuestion("");
 
     try {
@@ -226,7 +262,11 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       setActiveConvoId(res.conversation_id);
       setActiveTitle(res.conversation_title);
       setLastRewrittenQuery(res.rewritten_query);
-      setMessages((prev) => [...prev, res.user_message, res.assistant_message]);
+      setMessages((prev) => [
+        ...prev.filter((m) => m.id !== tempUserId),
+        res.user_message,
+        res.assistant_message,
+      ]);
 
       const replyCitations = getDisplayCitations(res.assistant_message);
       if (replyCitations.length > 0) {
@@ -240,11 +280,8 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       const updatedList = await fetchConversations();
       setConversations(updatedList);
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Failed to generate answer."
-      );
+      setMessages((prev) => prev.filter((m) => m.id !== tempUserId));
+      setError(getErrorMessage(err, "Failed to generate answer."));
       if (!overrideText) setQuestion(text);
     } finally {
       setSending(false);
@@ -278,9 +315,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         handleNewChat();
       }
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to delete conversation."
-      );
+      setError(getErrorMessage(err, "Failed to delete conversation."));
     }
   };
 
@@ -302,28 +337,49 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     return <LoadingState label="Loading AI Chat workspace..." rows={4} />;
   }
 
-  const threadsListContent = (
+  const filteredConversations = conversations.filter((c) => {
+    const q = threadSearch.trim().toLowerCase();
+    return !q || c.title.toLowerCase().includes(q);
+  });
+
+  const renderThreadsList = (layoutPrefix: string) => (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-[var(--border)] p-3.5">
-        <Button
+      <div className="shrink-0 space-y-2.5 border-b border-[var(--border)]/75 p-3">
+        <motion.button
           type="button"
-          variant="primary"
-          size="md"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.98 }}
           onClick={handleNewChat}
-          className="w-full"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--primary)]/50 bg-[var(--primary)]/18 px-3.5 py-2.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--primary)]/28 cursor-pointer"
         >
-          <MessageSquarePlus className="h-4 w-4" />
+          <MessageSquarePlus className="h-4 w-4 text-[var(--primary-deep)]" />
           New Chat
-        </Button>
+        </motion.button>
+
+        {conversations.length > 3 ? (
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted-foreground)]" />
+            <input
+              type="text"
+              value={threadSearch}
+              onChange={(e) => setThreadSearch(e.target.value)}
+              placeholder="Filter threads..."
+              aria-label="Filter conversations"
+              className="h-8 w-full rounded-lg border border-[var(--border)]/70 bg-[var(--background)]/60 pr-2.5 pl-8 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </div>
+        ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">
-        {conversations.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--muted-foreground)]">
-            Your conversations will appear here.
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2.5">
+        {filteredConversations.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--muted-foreground)]">
+            {conversations.length === 0
+              ? "Your conversations will appear here."
+              : "No matching threads found."}
           </p>
         ) : (
-          conversations.map((convo) => {
+          filteredConversations.map((convo) => {
             const active = convo.id === activeConvoId;
             const isRenaming = renamingId === convo.id;
 
@@ -331,73 +387,87 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
               <div
                 key={convo.id}
                 className={cn(
-                  "group rounded-xl border p-2.5 transition-colors",
+                  "group relative rounded-xl px-2.5 py-2 transition-colors",
                   active
-                    ? "border-[var(--primary)] bg-[var(--primary)]/20"
-                    : "border-transparent hover:bg-[var(--surface)]/70"
+                    ? "text-[var(--foreground)]"
+                    : "text-[var(--muted-foreground)] hover:bg-[var(--surface)]/55 hover:text-[var(--foreground)]"
                 )}
               >
-                {isRenaming ? (
-                  <div className="flex items-center gap-1.5">
-                    <Input
-                      autoFocus
-                      value={renameText}
-                      onChange={(e) => setRenameText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") void handleSaveRename(convo.id);
-                        if (e.key === "Escape") setRenamingId(null);
-                      }}
-                      className="h-8 text-xs"
-                    />
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="primary"
-                      onClick={() => void handleSaveRename(convo.id)}
-                      aria-label="Save title"
-                      className="h-8 w-8 shrink-0"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleOpenConversation(convo.id)}
-                      className="min-w-0 flex-1 text-left cursor-pointer"
-                    >
-                      <p className="truncate text-xs font-semibold text-[var(--foreground)]">
-                        {convo.title}
-                      </p>
-                      <p className="mt-0.5 font-mono text-[10px] text-[var(--muted-foreground)]">
-                        {convo.message_count} msgs · {formatRelativeTime(convo.updated_at)}
-                      </p>
-                    </button>
+                {active ? (
+                  <motion.div
+                    layoutId={`${layoutPrefix}-active-chat-thread`}
+                    transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                    className="absolute inset-0 rounded-xl border border-[var(--primary)]/50 bg-[var(--primary)]/14"
+                  />
+                ) : null}
 
-                    <div className="flex shrink-0 items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRenamingId(convo.id);
-                          setRenameText(convo.title);
+                {active ? (
+                  <span className="absolute top-2 bottom-2 left-0.5 w-1 rounded-full bg-[var(--primary-deep)]" />
+                ) : null}
+
+                <div className="relative z-10">
+                  {isRenaming ? (
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        autoFocus
+                        value={renameText}
+                        onChange={(e) => setRenameText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void handleSaveRename(convo.id);
+                          if (e.key === "Escape") setRenamingId(null);
                         }}
-                        aria-label={`Rename ${convo.title}`}
-                        className="rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)]"
+                        className="h-8 text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="primary"
+                        onClick={() => void handleSaveRename(convo.id)}
+                        aria-label="Save title"
+                        className="h-8 w-8 shrink-0"
                       >
-                        <Pencil className="h-3 w-3" />
-                      </button>
+                        <Check className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-2 pl-1">
                       <button
                         type="button"
-                        onClick={() => void handleDeleteConversation(convo.id)}
-                        aria-label={`Delete ${convo.title}`}
-                        className="rounded p-1 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)]"
+                        onClick={() => void handleOpenConversation(convo.id)}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <p className="truncate text-xs font-semibold text-[var(--foreground)]">
+                          {convo.title}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[10px] text-[var(--muted-foreground)]">
+                          {convo.message_count} msgs · {formatRelativeTime(convo.updated_at)}
+                        </p>
                       </button>
+
+                      <div className="flex shrink-0 items-center gap-0.5 opacity-80 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRenamingId(convo.id);
+                            setRenameText(convo.title);
+                          }}
+                          aria-label={`Rename ${convo.title}`}
+                          className="rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteConversation(convo.id)}
+                          aria-label={`Delete ${convo.title}`}
+                          className="rounded p-1 text-[var(--danger-fg)] hover:bg-[var(--danger-bg)] cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             );
           })
@@ -406,385 +476,363 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     </div>
   );
 
+  const scopeLabel =
+    selectedDocIds.length > 0
+      ? `${selectedDocIds.length} Doc(s)`
+      : `All Indexed (${indexedDocs.length})`;
+
   return (
-    <div className="flex h-[calc(100dvh-11.5rem)] min-h-[500px] overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-sm">
-      {/* Left Pane: Desktop Conversations Sidebar */}
-      <aside className="hidden w-64 min-h-0 shrink-0 border-r border-[var(--border)] bg-[var(--surface)]/35 md:flex md:flex-col">
-        {threadsListContent}
-      </aside>
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-[calc(100dvh-10.25rem)] min-h-[520px] overflow-hidden rounded-3xl border border-[var(--border)]/85 bg-[var(--card)]/95 shadow-sm backdrop-blur-sm">
+        {/* Left Pane: Desktop Conversations Sidebar */}
+        <aside className="hidden w-64 min-h-0 shrink-0 border-r border-[var(--border)]/75 bg-[var(--surface)]/25 md:flex md:flex-col">
+          {renderThreadsList("desktop")}
+        </aside>
 
-      {/* Center Pane: Conversation & Composer */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {/* Chat Top Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)] px-4 py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setThreadsDrawerOpen(true)}
-              className="shrink-0 md:hidden"
-            >
-              <MessagesSquare className="h-3.5 w-3.5" />
-              Chats
-            </Button>
-            <h2 className="truncate font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
-              {activeTitle}
-            </h2>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setScopeOpen(true)}
-            >
-              <Filter className="h-3.5 w-3.5" />
-              {selectedDocIds.length > 0
-                ? `${selectedDocIds.length} Doc(s)`
-                : `All Indexed (${indexedDocs.length})`}
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setSourcesDrawerOpen(true)}
-              className="xl:hidden"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              Sources ({activeCitations.length})
-            </Button>
-          </div>
-        </div>
-
-        {/* Messages Stream */}
-        <div
-          ref={scrollRef}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
-        >
-          {loadingThread ? (
-            <LoadingState label="Loading conversation..." rows={3} />
-          ) : messages.length === 0 ? (
-            <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-[#8db9f0]/40 via-[#e9e8f8] to-[#f5b69e]/40 text-[var(--primary-deep)]">
-                <Sparkles className="h-7 w-7" />
+        {/* Center Pane: Conversation & Composer */}
+        <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {/* Chat Top Header */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/75 bg-[var(--card)]/85 px-4 py-2.5 backdrop-blur-sm">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setThreadsDrawerOpen(true)}
+                className="shrink-0 md:hidden"
+              >
+                <MessagesSquare className="h-3.5 w-3.5" />
+                Chats
+              </Button>
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="truncate font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+                  {activeTitle}
+                </h2>
+                {messages.length > 0 ? (
+                  <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted-foreground)] sm:inline-block">
+                    {messages.length} msgs
+                  </span>
+                ) : null}
               </div>
-              <h3 className="mt-4 font-[family-name:var(--font-jakarta)] text-xl font-bold text-[var(--foreground)]">
-                Ask Nexora AI Anything in Your Docs
-              </h3>
-              <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">
-                {indexedDocs.length > 0
-                  ? `${indexedDocs.length} indexed document(s) ready. Every answer includes verifiable page citations.`
-                  : "No indexed documents available yet. Go to Documents to upload and index PDF, DOCX, or Excel files first."}
-              </p>
+            </div>
 
-              {indexedDocs.length === 0 ? (
-                <Link
-                  href="/documents"
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setScopeOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/65 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] cursor-pointer"
+              >
+                <Filter className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
+                <span>{scopeLabel}</span>
+              </button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSourcesDrawerOpen(true)}
+                className="xl:hidden"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                Sources ({activeCitations.length})
+              </Button>
+            </div>
+          </div>
+
+          {/* Messages Stream */}
+          <div
+            ref={scrollRef}
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6"
+          >
+            {loadingThread ? (
+              <LoadingState label="Loading conversation..." rows={3} />
+            ) : messages.length === 0 ? (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-4 text-center"
+              >
+                <motion.div
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+                  className="flex h-14 w-14 items-center justify-center rounded-3xl border border-[var(--primary)]/40 bg-gradient-to-br from-[#8db9f0]/35 via-[#e9e8f8]/70 to-[#f5b69e]/40 text-[var(--primary-deep)] shadow-sm"
+                >
+                  <Sparkles className="h-7 w-7" />
+                </motion.div>
+
+                <Badge variant="primary" className="mt-4 font-mono text-[10px]">
+                  {indexedDocs.length} Indexed Document(s) Ready
+                </Badge>
+
+                <h3 className="mt-3 font-[family-name:var(--font-jakarta)] text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
+                  Ask Nexora AI Anything in Your Docs
+                </h3>
+                <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
+                  {indexedDocs.length > 0
+                    ? "Answers are strictly grounded in your uploaded PDFs, DOCX, and Excel sheets with clickable source citations."
+                    : "No indexed documents available yet. Upload and index files first to start cited Q&A."}
+                </p>
+
+                {indexedDocs.length === 0 ? (
+                  <Link
+                    href="/documents"
+                    className={cn(
+                      buttonVariants({ variant: "primary", size: "md" }),
+                      "mt-5"
+                    )}
+                  >
+                    <FolderOpen className="h-4 w-4" />
+                    Upload & Index Documents
+                  </Link>
+                ) : (
+                  <div className="mt-6 grid w-full gap-3 sm:grid-cols-3">
+                    {STARTER_PROMPTS.map((item, idx) => {
+                      const PromptIcon = item.icon;
+                      return (
+                        <motion.button
+                          key={item.prompt}
+                          type="button"
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.25, delay: 0.08 * idx }}
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => void handleSendQuestion(item.prompt)}
+                          className="group flex flex-col justify-between rounded-2xl border border-[var(--border)]/85 bg-[var(--surface)]/45 p-3.5 text-left transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)]/80 cursor-pointer"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--card)] text-[var(--primary-deep)] shadow-xs">
+                                <PromptIcon className="h-3.5 w-3.5" />
+                              </span>
+                              <ArrowRight className="h-3.5 w-3.5 text-[var(--muted-foreground)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                            </div>
+                            <p className="mt-2.5 text-xs font-semibold text-[var(--foreground)]">
+                              {item.label}
+                            </p>
+                            <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+                              {item.prompt}
+                            </p>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <div className="mx-auto max-w-3xl space-y-6">
+                <AnimatePresence initial={false}>
+                  {messages.map((msg) => (
+                    <ChatMessageItem
+                      key={msg.id}
+                      message={msg}
+                      activeCitations={activeCitations}
+                      selectedCitationLabel={selectedCitationLabel}
+                      onCitationClick={handleCitationClick}
+                    />
+                  ))}
+                  {sending ? <ChatThinkingIndicator key="chat-thinking" /> : null}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
+
+          {/* Animated Query Rewrite & Error Chips */}
+          <div className="mx-auto w-full max-w-3xl px-4">
+            <AnimatePresence>
+              {lastRewrittenQuery ? (
+                <motion.div
+                  key="rewrite-chip"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--primary)]/40 bg-[var(--primary)]/10 px-3 py-1.5 text-[11px] text-[var(--foreground)]"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--primary-deep)]" />
+                    <span className="truncate">
+                      <strong>Query Rewritten:</strong> &ldquo;{lastRewrittenQuery}&rdquo;
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLastRewrittenQuery(null)}
+                    aria-label="Dismiss rewritten query"
+                    className="rounded p-0.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            {error ? <AlertBanner message={error} className="mb-2 px-3.5 py-2.5" /> : null}
+          </div>
+
+          {/* Floating Glassmorphic Composer Dock */}
+          <div className="shrink-0 px-4 pb-3.5 pt-1 sm:px-6 sm:pb-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSendQuestion();
+              }}
+              className="mx-auto max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--background)]/85 p-2.5 shadow-sm backdrop-blur-md transition-all focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20"
+            >
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleSendQuestion();
+                  }
+                }}
+                placeholder="Ask a question about your uploaded documents..."
+                aria-label="Ask AI question"
+                className="max-h-[140px] min-h-[38px] w-full resize-none bg-transparent px-1.5 py-1 text-sm leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
+              />
+
+              <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--border)]/50 pt-2">
+                <div className="flex items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
+                  <button
+                    type="button"
+                    onClick={() => setScopeOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface)]/75 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--foreground)] hover:bg-[var(--surface)] cursor-pointer"
+                  >
+                    <Filter className="h-2.5 w-2.5 text-[var(--primary-deep)]" />
+                    {scopeLabel}
+                  </button>
+                  <span className="hidden sm:inline">
+                    <kbd className="rounded border border-[var(--border)] px-1 font-mono text-[10px]">
+                      Enter
+                    </kbd>{" "}
+                    to send ·{" "}
+                    <kbd className="rounded border border-[var(--border)] px-1 font-mono text-[10px]">
+                      Shift+Enter
+                    </kbd>{" "}
+                    newline
+                  </span>
+                </div>
+
+                <motion.button
+                  type="submit"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  disabled={sending || question.trim().length < 2}
+                  aria-label="Send question"
                   className={cn(
-                    buttonVariants({ variant: "primary", size: "md" }),
-                    "mt-5"
+                    "inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-colors cursor-pointer",
+                    "bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]",
+                    "disabled:cursor-not-allowed disabled:opacity-45"
                   )}
                 >
-                  <FolderOpen className="h-4 w-4" />
-                  Upload & Index Documents
-                </Link>
-              ) : (
-                <div className="mt-6 grid w-full gap-2.5">
-                  {STARTER_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => void handleSendQuestion(prompt)}
-                      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 px-4 py-3 text-left text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] cursor-pointer sm:text-sm"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            messages.map((msg) => {
-              const isUser = msg.role === "user";
-
-              return (
-                <div
-                  key={msg.id}
-                  className={cn("flex", isUser ? "justify-end" : "justify-start")}
-                >
-                  <div
-                    className={cn(
-                      "max-w-[88%] rounded-2xl border px-4 py-3.5 sm:max-w-[78%]",
-                      isUser
-                        ? "border-[var(--primary)]/50 bg-[var(--primary)]/25 text-[var(--foreground)]"
-                        : "border-[var(--border)] bg-[var(--surface)]/65 text-[var(--foreground)]"
-                    )}
-                  >
-                    {!isUser ? (
-                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <Badge
-                            variant={msg.is_grounded ? "success" : "warm"}
-                            className="text-[10px]"
-                          >
-                            {msg.is_grounded ? (
-                              "Document Grounded"
-                            ) : (
-                              <>
-                                <ShieldAlert className="h-3 w-3" />
-                                Out of Context
-                              </>
-                            )}
-                          </Badge>
-                          {msg.latency_ms !== null ? (
-                            <span className="font-mono text-[10px] text-[var(--muted-foreground)]">
-                              {msg.latency_ms} ms
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {isUser ? (
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {msg.content}
-                      </div>
-                    ) : (
-                      (() => {
-                        const displayCitations = getDisplayCitations(msg);
-                        const validLabels = new Set(
-                          displayCitations.map((c) => c.citation_label)
-                        );
-                        return (
-                          <ChatMarkdown
-                            content={msg.content}
-                            validLabels={validLabels}
-                            onCitationClick={(label) =>
-                              handleCitationClick(msg, label)
-                            }
-                          />
-                        );
-                      })()
-                    )}
-
-                    {!isUser
-                      ? (() => {
-                          const displayCitations = getDisplayCitations(msg);
-                          if (displayCitations.length === 0) return null;
-                          return (
-                            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--border)] pt-2.5">
-                              <span className="text-[11px] font-medium text-[var(--muted-foreground)]">
-                                Sources:
-                              </span>
-                              {displayCitations.map((cit) => {
-                                const isSelected =
-                                  selectedCitationLabel === cit.citation_label &&
-                                  activeCitations.some(
-                                    (c) =>
-                                      c.document_id === cit.document_id &&
-                                      c.chunk_index === cit.chunk_index
-                                  );
-                                const CitIcon =
-                                  cit.file_type === "xlsx"
-                                    ? FileSpreadsheet
-                                    : FileText;
-                                return (
-                                  <button
-                                    key={`${msg.id}-${cit.citation_label}-${cit.chunk_index}`}
-                                    type="button"
-                                    onClick={() =>
-                                      handleCitationClick(msg, cit.citation_label)
-                                    }
-                                    className={cn(
-                                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left font-mono text-[11px] font-semibold transition-colors cursor-pointer",
-                                      isSelected
-                                        ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
-                                        : "border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)]"
-                                    )}
-                                  >
-                                    <CitIcon className="h-3 w-3 shrink-0" />
-                                    [{cit.citation_label}] {cit.filename} ·{" "}
-                                    {cit.sheet_name
-                                      ? cit.sheet_name
-                                      : `p.${cit.page_number}`}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          );
-                        })()
-                      : null}
-                  </div>
-                </div>
-              );
-            })
-          )}
-
-          {sending ? (
-            <div className="flex justify-start">
-              <div className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/75 px-4 py-3 text-xs font-medium text-[var(--muted-foreground)]">
-                <span className="flex gap-1">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--primary)] [animation-delay:-0.2s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--primary)] [animation-delay:-0.1s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[var(--warm)]" />
-                </span>
-                Searching pgvector & generating cited answer...
+                  <span>{sending ? "Thinking..." : "Ask"}</span>
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </motion.button>
               </div>
-            </div>
-          ) : null}
-        </div>
-
-        {/* Error Banner */}
-        {lastRewrittenQuery ? (
-          <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-3 py-1.5 text-[11px] text-[var(--foreground)]">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--primary-deep)]" />
-            <span className="truncate">
-              <strong>Query Rewritten:</strong> &ldquo;{lastRewrittenQuery}&rdquo; (Hybrid + Reranked)
-            </span>
+            </form>
           </div>
-        ) : null}
+        </section>
 
-        {error ? (
-          <div className="mx-4 mb-2 flex items-start gap-2 rounded-2xl border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--danger-fg)]">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
-
-        {/* Composer */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleSendQuestion();
-          }}
-          className="border-t border-[var(--border)] bg-[var(--card)] p-3.5 sm:p-4"
-        >
-          <div className="flex items-end gap-2.5">
-            <textarea
-              rows={2}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleSendQuestion();
-                }
-              }}
-              placeholder="Ask a question about your uploaded documents... (Enter to send)"
-              aria-label="Ask AI Chat question"
-              className="max-h-36 min-h-[44px] flex-1 resize-none rounded-2xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus-visible:border-[var(--primary)] focus-visible:outline-none"
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              isLoading={sending}
-              disabled={question.trim().length < 2}
-            >
-              <SendHorizontal className="h-4 w-4" />
-              <span className="hidden sm:inline">Ask</span>
-            </Button>
-          </div>
-        </form>
-      </section>
-
-      {/* Right Pane: Desktop Source Inspector */}
-      <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)] bg-[var(--surface)]/30 xl:flex xl:flex-col">
-        <SourceInspectorPanel
-          citations={activeCitations}
-          selectedLabel={selectedCitationLabel}
-          onSelectCitation={(label) => setSelectedCitationLabel(label)}
-        />
-      </aside>
-
-      {/* Document Scope Filter Dialog */}
-      <Dialog
-        open={scopeOpen}
-        onClose={() => setScopeOpen(false)}
-        title="Filter Document Scope"
-        description="Select specific documents to query or leave all indexed files selected."
-      >
-        <div className="space-y-4">
-          {indexedDocs.length === 0 ? (
-            <p className="text-sm text-[var(--muted-foreground)]">
-              No indexed documents found.
-            </p>
-          ) : (
-            <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
-              {indexedDocs.map((doc) => {
-                const checked = selectedDocIds.includes(doc.id);
-                return (
-                  <label
-                    key={doc.id}
-                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]/45 px-3 py-2.5 text-sm"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleDocScope(doc.id)}
-                        className="h-4 w-4 accent-[#3b76c4]"
-                      />
-                      <span className="truncate font-medium text-[var(--foreground)]">
-                        {doc.title}
-                      </span>
-                    </div>
-                    <Badge variant="surface" className="font-mono text-[10px]">
-                      {doc.indexed_chunks} chunks
-                    </Badge>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex justify-between gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedDocIds([])}
-            >
-              Reset (All Docs)
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => setScopeOpen(false)}
-            >
-              Apply Scope
-            </Button>
-          </div>
-        </div>
-      </Dialog>
-
-      {/* Mobile Conversations Dialog */}
-      <Dialog
-        open={threadsDrawerOpen}
-        onClose={() => setThreadsDrawerOpen(false)}
-        title="Conversations"
-      >
-        <div className="h-80">{threadsListContent}</div>
-      </Dialog>
-
-      {/* Mobile/Tablet Source Inspector Dialog */}
-      <Dialog
-        open={sourcesDrawerOpen}
-        onClose={() => setSourcesDrawerOpen(false)}
-        title="Source Citations"
-      >
-        <div className="h-80">
+        {/* Right Pane: Desktop Source Inspector */}
+        <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)]/75 bg-[var(--surface)]/25 xl:flex xl:flex-col">
           <SourceInspectorPanel
             citations={activeCitations}
             selectedLabel={selectedCitationLabel}
             onSelectCitation={(label) => setSelectedCitationLabel(label)}
           />
-        </div>
-      </Dialog>
-    </div>
+        </aside>
+
+        {/* Document Scope Filter Dialog */}
+        <Dialog
+          open={scopeOpen}
+          onClose={() => setScopeOpen(false)}
+          title="Filter Document Scope"
+          description="Select specific documents to query or leave all indexed files selected."
+        >
+          <div className="space-y-4">
+            {indexedDocs.length === 0 ? (
+              <p className="text-sm text-[var(--muted-foreground)]">
+                No indexed documents found.
+              </p>
+            ) : (
+              <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                {indexedDocs.map((doc) => {
+                  const checked = selectedDocIds.includes(doc.id);
+                  return (
+                    <label
+                      key={doc.id}
+                      className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)]/45 px-3 py-2.5 text-sm transition-colors hover:border-[var(--primary)]/60"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleDocScope(doc.id)}
+                          className="h-4 w-4 accent-[#3b76c4]"
+                        />
+                        <span className="truncate font-medium text-[var(--foreground)]">
+                          {doc.title}
+                        </span>
+                      </div>
+                      <Badge variant="surface" className="font-mono text-[10px]">
+                        {doc.indexed_chunks} chunks
+                      </Badge>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex justify-between gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedDocIds([])}
+              >
+                Reset (All Docs)
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setScopeOpen(false)}
+              >
+                Apply Scope
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+
+        {/* Mobile Conversations Dialog */}
+        <Dialog
+          open={threadsDrawerOpen}
+          onClose={() => setThreadsDrawerOpen(false)}
+          title="Conversations"
+        >
+          <div className="h-80">{renderThreadsList("mobile")}</div>
+        </Dialog>
+
+        {/* Mobile/Tablet Source Inspector Dialog */}
+        <Dialog
+          open={sourcesDrawerOpen}
+          onClose={() => setSourcesDrawerOpen(false)}
+          title="Source Citations"
+        >
+          <div className="h-80">
+            <SourceInspectorPanel
+              citations={activeCitations}
+              selectedLabel={selectedCitationLabel}
+              onSelectCitation={(label) => setSelectedCitationLabel(label)}
+            />
+          </div>
+        </Dialog>
+      </div>
+    </MotionConfig>
   );
 }

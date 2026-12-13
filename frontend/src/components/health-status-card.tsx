@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -11,72 +11,23 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { useAsyncData } from "@/hooks/use-async-data";
 import { fetchBackendHealth, type HealthResponse } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-interface HealthState {
-  loading: boolean;
-  data: HealthResponse | null;
-  error: string | null;
-}
 
 /**
  * Live system health monitor for FastAPI backend and PostgreSQL + pgvector readiness.
  */
 export function HealthStatusCard() {
-  const [state, setState] = useState<HealthState>({
-    loading: true,
-    data: null,
-    error: null,
+  const fetcher = useCallback(() => fetchBackendHealth(), []);
+  const { data, loading, error, retry } = useAsyncData<HealthResponse>(fetcher, {
+    fallbackError: "Unable to reach FastAPI backend on port 8000.",
+    includeGenericError: true,
   });
 
-  const loadHealth = useCallback(async () => {
-    try {
-      const data = await fetchBackendHealth();
-      setState({ loading: false, data, error: null });
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to reach FastAPI backend on port 8000.";
-      setState({ loading: false, data: null, error: message });
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    async function initCheck() {
-      try {
-        const data = await fetchBackendHealth();
-        if (active) {
-          setState({ loading: false, data, error: null });
-        }
-      } catch (err) {
-        if (active) {
-          const message =
-            err instanceof Error
-              ? err.message
-              : "Unable to reach FastAPI backend on port 8000.";
-          setState({ loading: false, data: null, error: message });
-        }
-      }
-    }
-
-    void initCheck();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleRefresh = () => {
-    setState((prev) => ({ ...prev, loading: true, error: null }));
-    void loadHealth();
-  };
-
-  const backendOnline = Boolean(state.data && state.data.status === "ok");
-  const dbConnected = state.data?.database.status === "connected";
-  const pgvectorReady = Boolean(state.data?.database.pgvector_enabled);
+  const backendOnline = Boolean(data && data.status === "ok");
+  const dbConnected = data?.database.status === "connected";
+  const pgvectorReady = Boolean(data?.database.pgvector_enabled);
 
   return (
     <section
@@ -100,25 +51,25 @@ export function HealthStatusCard() {
 
         <button
           type="button"
-          onClick={handleRefresh}
-          disabled={state.loading}
+          onClick={retry}
+          disabled={loading}
           className={cn(
             "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer",
             "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs hover:bg-[var(--primary-hover)] active:scale-[0.99]",
             "disabled:cursor-not-allowed disabled:opacity-70"
           )}
         >
-          <RefreshCw className={cn("h-4 w-4", state.loading && "animate-spin")} />
-          {state.loading ? "Checking..." : "Re-check Status"}
+          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          {loading ? "Checking..." : "Re-check Status"}
         </button>
       </div>
 
-      {state.error ? (
+      {error ? (
         <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[var(--warm)] bg-[var(--warm)]/20 p-4 text-[var(--foreground)]">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--warm-foreground)] dark:text-[var(--warm)]" />
           <div className="space-y-1 text-sm">
             <p className="font-semibold">Backend Connection Pending</p>
-            <p className="text-[var(--muted-foreground)]">{state.error}</p>
+            <p className="text-[var(--muted-foreground)]">{error}</p>
             <p className="font-mono text-xs text-[var(--muted-foreground)]">
               Start backend: cd backend; .\.venv\Scripts\Activate.ps1; uvicorn app.main:app --reload
             </p>
@@ -134,10 +85,10 @@ export function HealthStatusCard() {
               <Server className="h-4 w-4 text-[var(--primary-deep)]" />
               Backend API
             </span>
-            <StatusPill ok={backendOnline} loading={state.loading} okText="Online" failText="Offline" />
+            <StatusPill ok={backendOnline} loading={loading} okText="Online" failText="Offline" />
           </div>
           <p className="mt-3 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
-            {state.data ? `${state.data.app_name} v${state.data.version}` : "FastAPI (Port 8000)"}
+            {data ? `${data.app_name} v${data.version}` : "FastAPI (Port 8000)"}
           </p>
           <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
             GET /api/v1/health
@@ -153,7 +104,7 @@ export function HealthStatusCard() {
             </span>
             <StatusPill
               ok={dbConnected && pgvectorReady}
-              loading={state.loading}
+              loading={loading}
               okText="Ready"
               failText={dbConnected ? "No Vector" : "Pending"}
             />
@@ -166,7 +117,7 @@ export function HealthStatusCard() {
               : "Local DB Not Running"}
           </p>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            {state.data?.database.message ?? "Waiting for backend response..."}
+            {data?.database.message ?? "Waiting for backend response..."}
           </p>
         </div>
 
@@ -178,14 +129,14 @@ export function HealthStatusCard() {
               Gemini AI Key
             </span>
             <StatusPill
-              ok={Boolean(state.data?.gemini_configured)}
-              loading={state.loading}
+              ok={Boolean(data?.gemini_configured)}
+              loading={loading}
               okText="Configured"
               failText="Missing Key"
             />
           </div>
           <p className="mt-3 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
-            {state.data?.gemini_configured ? "API Key Detected" : "Gemini API Key Required"}
+            {data?.gemini_configured ? "API Key Detected" : "Gemini API Key Required"}
           </p>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
             Set GEMINI_API_KEY in backend/.env for embeddings & AI Chat.

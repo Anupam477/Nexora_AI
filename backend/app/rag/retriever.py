@@ -4,15 +4,15 @@ import uuid
 from dataclasses import dataclass
 
 import numpy as np
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.core.permissions import indexed_document_filters
 from app.models.document import (
     Document,
     DocumentChunk,
     DocumentPage,
-    DocumentPermission,
 )
 from app.models.user import User
 from app.rag.chunker import chunk_document_pages
@@ -132,6 +132,23 @@ def index_document_chunks(
     return len(chunks)
 
 
+def _build_retrieved_chunk(
+    chunk: DocumentChunk, doc: Document, score: float
+) -> RetrievedChunk:
+    return RetrievedChunk(
+        chunk_id=chunk.id,
+        document_id=doc.id,
+        document_title=doc.title,
+        filename=doc.filename,
+        file_type=doc.file_type,
+        chunk_index=chunk.chunk_index,
+        page_number=chunk.page_number,
+        sheet_name=chunk.sheet_name,
+        content=chunk.content,
+        similarity_score=round(score, 4),
+    )
+
+
 def similarity_search(
     db: Session,
     current_user: User,
@@ -146,21 +163,7 @@ def similarity_search(
     if not cleaned_query:
         return []
 
-    shared_doc_ids = select(DocumentPermission.document_id).where(
-        DocumentPermission.user_id == current_user.id
-    )
-    permission_filter = or_(
-        Document.owner_id == current_user.id,
-        Document.id.in_(shared_doc_ids),
-    )
-
-    doc_filters = [
-        permission_filter,
-        Document.status == "ready",
-        Document.rag_status == "indexed",
-    ]
-    if document_ids:
-        doc_filters.append(Document.id.in_(document_ids))
+    doc_filters = indexed_document_filters(current_user.id, document_ids)
 
     # Early exit if user has zero indexed accessible documents (saves Gemini API calls).
     has_indexed_docs = db.execute(
@@ -188,20 +191,7 @@ def similarity_search(
         for chunk, doc, distance in rows:
             score = max(0.0, min(1.0, 1.0 - float(distance)))
             if score >= min_score:
-                results.append(
-                    RetrievedChunk(
-                        chunk_id=chunk.id,
-                        document_id=doc.id,
-                        document_title=doc.title,
-                        filename=doc.filename,
-                        file_type=doc.file_type,
-                        chunk_index=chunk.chunk_index,
-                        page_number=chunk.page_number,
-                        sheet_name=chunk.sheet_name,
-                        content=chunk.content,
-                        similarity_score=round(score, 4),
-                    )
-                )
+                results.append(_build_retrieved_chunk(chunk, doc, score))
         return results
 
     # Fallback in-memory cosine similarity for SQLite unit tests
@@ -224,20 +214,7 @@ def similarity_search(
             score = float(np.dot(q_arr, c_arr) / (q_norm * c_norm))
         clamped = max(0.0, min(1.0, score))
         if clamped >= min_score:
-            scored.append(
-                RetrievedChunk(
-                    chunk_id=chunk.id,
-                    document_id=doc.id,
-                    document_title=doc.title,
-                    filename=doc.filename,
-                    file_type=doc.file_type,
-                    chunk_index=chunk.chunk_index,
-                    page_number=chunk.page_number,
-                    sheet_name=chunk.sheet_name,
-                    content=chunk.content,
-                    similarity_score=round(clamped, 4),
-                )
-            )
+            scored.append(_build_retrieved_chunk(chunk, doc, clamped))
 
     scored.sort(key=lambda item: item.similarity_score, reverse=True)
     return scored[:top_k]

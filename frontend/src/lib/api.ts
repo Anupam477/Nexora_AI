@@ -125,48 +125,57 @@ async function apiRequest<T>(
   return (await response.json()) as T;
 }
 
+function getJson<T>(path: string): Promise<T> {
+  return apiRequest<T>(path, { method: "GET" });
+}
+
+function mutateJson<T>(
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown
+): Promise<T> {
+  return apiRequest<T>(path, {
+    method,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+function withSearchQuery(path: string, search?: string): string {
+  const cleaned = search?.trim();
+  return cleaned ? `${path}?search=${encodeURIComponent(cleaned)}` : path;
+}
+
 export function fetchBackendHealth(): Promise<HealthResponse> {
-  return apiRequest<HealthResponse>("/api/v1/health", { method: "GET" });
+  return getJson<HealthResponse>("/api/v1/health");
 }
 
 export function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
-  return apiRequest<AuthResponse>("/api/v1/auth/register", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return mutateJson<AuthResponse>("POST", "/api/v1/auth/register", payload);
 }
 
 export function loginUser(payload: LoginPayload): Promise<AuthResponse> {
-  return apiRequest<AuthResponse>("/api/v1/auth/login", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  return mutateJson<AuthResponse>("POST", "/api/v1/auth/login", payload);
 }
 
 export function logoutUser(): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>("/api/v1/auth/logout", {
-    method: "POST",
-  });
+  return mutateJson<{ message: string }>("POST", "/api/v1/auth/logout");
 }
 
 export function fetchCurrentUser(): Promise<User> {
-  return apiRequest<User>("/api/v1/auth/me", { method: "GET" });
+  return getJson<User>("/api/v1/auth/me");
 }
 
 export function fetchSessionStatus(): Promise<{
   authenticated: boolean;
   user: User | null;
 }> {
-  return apiRequest<{ authenticated: boolean; user: User | null }>(
-    "/api/v1/auth/session",
-    { method: "GET" }
+  return getJson<{ authenticated: boolean; user: User | null }>(
+    "/api/v1/auth/session"
   );
 }
 
 export function fetchDashboardSummary(): Promise<DashboardSummaryResponse> {
-  return apiRequest<DashboardSummaryResponse>("/api/v1/dashboard/summary", {
-    method: "GET",
-  });
+  return getJson<DashboardSummaryResponse>("/api/v1/dashboard/summary");
 }
 
 export function uploadDocument(
@@ -175,7 +184,7 @@ export function uploadDocument(
 ): Promise<DocumentItem> {
   const formData = new FormData();
   formData.append("file", file);
-  if (title && title.trim()) {
+  if (title?.trim()) {
     formData.append("title", title.trim());
   }
   return apiRequest<DocumentItem>("/api/v1/documents/upload", {
@@ -202,41 +211,36 @@ export function fetchDocuments(params?: {
     query.set("scope", params.scope);
   }
   const qs = query.toString();
-  return apiRequest<DocumentItem[]>(
-    `/api/v1/documents${qs ? `?${qs}` : ""}`,
-    { method: "GET" }
-  );
+  return getJson<DocumentItem[]>(`/api/v1/documents${qs ? `?${qs}` : ""}`);
 }
 
 export function fetchDocumentDetail(documentId: string): Promise<DocumentDetail> {
-  return apiRequest<DocumentDetail>(`/api/v1/documents/${documentId}`, {
-    method: "GET",
-  });
+  return getJson<DocumentDetail>(`/api/v1/documents/${documentId}`);
 }
 
 export function reprocessDocument(
   documentId: string
 ): Promise<DocumentStatusItem> {
-  return apiRequest<DocumentStatusItem>(
-    `/api/v1/documents/${documentId}/reprocess`,
-    { method: "POST" }
+  return mutateJson<DocumentStatusItem>(
+    "POST",
+    `/api/v1/documents/${documentId}/reprocess`
   );
 }
 
 export function deleteDocument(
   documentId: string
 ): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>(`/api/v1/documents/${documentId}`, {
-    method: "DELETE",
-  });
+  return mutateJson<{ message: string }>(
+    "DELETE",
+    `/api/v1/documents/${documentId}`
+  );
 }
 
 export function fetchDocumentPermissions(
   documentId: string
 ): Promise<DocumentPermissionItem[]> {
-  return apiRequest<DocumentPermissionItem[]>(
-    `/api/v1/documents/${documentId}/permissions`,
-    { method: "GET" }
+  return getJson<DocumentPermissionItem[]>(
+    `/api/v1/documents/${documentId}/permissions`
   );
 }
 
@@ -245,12 +249,10 @@ export function shareDocument(
   email: string,
   accessLevel: "viewer" | "editor"
 ): Promise<DocumentPermissionItem> {
-  return apiRequest<DocumentPermissionItem>(
+  return mutateJson<DocumentPermissionItem>(
+    "POST",
     `/api/v1/documents/${documentId}/permissions`,
-    {
-      method: "POST",
-      body: JSON.stringify({ email, access_level: accessLevel }),
-    }
+    { email, access_level: accessLevel }
   );
 }
 
@@ -258,18 +260,18 @@ export function revokeDocumentPermission(
   documentId: string,
   permissionId: string
 ): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>(
-    `/api/v1/documents/${documentId}/permissions/${permissionId}`,
-    { method: "DELETE" }
+  return mutateJson<{ message: string }>(
+    "DELETE",
+    `/api/v1/documents/${documentId}/permissions/${permissionId}`
   );
 }
 
 export function indexDocumentVectors(
   documentId: string
 ): Promise<IndexDocumentResponse> {
-  return apiRequest<IndexDocumentResponse>(
-    `/api/v1/rag/documents/${documentId}/index`,
-    { method: "POST" }
+  return mutateJson<IndexDocumentResponse>(
+    "POST",
+    `/api/v1/rag/documents/${documentId}/index`
   );
 }
 
@@ -280,15 +282,12 @@ export function searchVectorChunks(
   searchMode: SearchMode = "hybrid",
   useReranking = true
 ): Promise<VectorSearchResponse> {
-  return apiRequest<VectorSearchResponse>("/api/v1/rag/search", {
-    method: "POST",
-    body: JSON.stringify({
-      query,
-      top_k: topK,
-      document_ids: documentIds?.length ? documentIds : undefined,
-      search_mode: searchMode,
-      use_reranking: useReranking,
-    }),
+  return mutateJson<VectorSearchResponse>("POST", "/api/v1/rag/search", {
+    query,
+    top_k: topK,
+    document_ids: documentIds?.length ? documentIds : undefined,
+    search_mode: searchMode,
+    use_reranking: useReranking,
   });
 }
 
@@ -297,14 +296,11 @@ export function evaluateRetrieval(params?: {
   useReranking?: boolean;
   topK?: number;
 }): Promise<EvaluationResponse> {
-  return apiRequest<EvaluationResponse>("/api/v1/rag/evaluate", {
-    method: "POST",
-    body: JSON.stringify({
-      search_mode: params?.searchMode ?? "hybrid",
-      use_reranking: params?.useReranking ?? true,
-      top_k: params?.topK ?? 5,
-      max_auto_cases: 5,
-    }),
+  return mutateJson<EvaluationResponse>("POST", "/api/v1/rag/evaluate", {
+    search_mode: params?.searchMode ?? "hybrid",
+    use_reranking: params?.useReranking ?? true,
+    top_k: params?.topK ?? 5,
+    max_auto_cases: 5,
   });
 }
 
@@ -313,44 +309,32 @@ export function askChatQuestion(payload: {
   conversation_id?: string | null;
   document_ids?: string[] | null;
 }): Promise<AskQuestionResponse> {
-  return apiRequest<AskQuestionResponse>("/api/v1/chat/ask", {
-    method: "POST",
-    body: JSON.stringify({
-      question: payload.question,
-      conversation_id: payload.conversation_id ?? undefined,
-      document_ids:
-        payload.document_ids && payload.document_ids.length > 0
-          ? payload.document_ids
-          : undefined,
-    }),
+  return mutateJson<AskQuestionResponse>("POST", "/api/v1/chat/ask", {
+    question: payload.question,
+    conversation_id: payload.conversation_id ?? undefined,
+    document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
   });
 }
 
 export function fetchConversations(): Promise<ConversationSummary[]> {
-  return apiRequest<ConversationSummary[]>("/api/v1/chat/conversations", {
-    method: "GET",
-  });
+  return getJson<ConversationSummary[]>("/api/v1/chat/conversations");
 }
 
 export function createConversation(payload?: {
   title?: string;
   selected_doc_ids?: string[];
 }): Promise<ConversationSummary> {
-  return apiRequest<ConversationSummary>("/api/v1/chat/conversations", {
-    method: "POST",
-    body: JSON.stringify({
-      title: payload?.title,
-      selected_doc_ids: payload?.selected_doc_ids ?? [],
-    }),
+  return mutateJson<ConversationSummary>("POST", "/api/v1/chat/conversations", {
+    title: payload?.title,
+    selected_doc_ids: payload?.selected_doc_ids ?? [],
   });
 }
 
 export function fetchConversationDetail(
   conversationId: string
 ): Promise<ConversationDetail> {
-  return apiRequest<ConversationDetail>(
-    `/api/v1/chat/conversations/${conversationId}`,
-    { method: "GET" }
+  return getJson<ConversationDetail>(
+    `/api/v1/chat/conversations/${conversationId}`
   );
 }
 
@@ -358,55 +342,44 @@ export function renameConversation(
   conversationId: string,
   title: string
 ): Promise<ConversationSummary> {
-  return apiRequest<ConversationSummary>(
+  return mutateJson<ConversationSummary>(
+    "PATCH",
     `/api/v1/chat/conversations/${conversationId}`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({ title }),
-    }
+    { title }
   );
 }
 
 export function deleteConversation(
   conversationId: string
 ): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>(
-    `/api/v1/chat/conversations/${conversationId}`,
-    { method: "DELETE" }
+  return mutateJson<{ message: string }>(
+    "DELETE",
+    `/api/v1/chat/conversations/${conversationId}`
   );
 }
 
 export function updateUserProfile(fullName: string): Promise<User> {
-  return apiRequest<User>("/api/v1/auth/me", {
-    method: "PATCH",
-    body: JSON.stringify({ full_name: fullName }),
-  });
+  return mutateJson<User>("PATCH", "/api/v1/auth/me", { full_name: fullName });
 }
 
 export function fetchAnalyticsOverview(days = 14): Promise<AnalyticsOverview> {
-  return apiRequest<AnalyticsOverview>(`/api/v1/analytics/overview?days=${days}`, {
-    method: "GET",
-  });
+  return getJson<AnalyticsOverview>(`/api/v1/analytics/overview?days=${days}`);
 }
 
 export function fetchAdminOverview(): Promise<AdminOverview> {
-  return apiRequest<AdminOverview>("/api/v1/admin/overview", { method: "GET" });
+  return getJson<AdminOverview>("/api/v1/admin/overview");
 }
 
 export function fetchAdminUsers(search?: string): Promise<AdminUserItem[]> {
-  const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
-  return apiRequest<AdminUserItem[]>(`/api/v1/admin/users${qs}`, {
-    method: "GET",
-  });
+  return getJson<AdminUserItem[]>(withSearchQuery("/api/v1/admin/users", search));
 }
 
 export function updateAdminUserRole(
   userId: string,
   role: "admin" | "member"
 ): Promise<AdminUserItem> {
-  return apiRequest<AdminUserItem>(`/api/v1/admin/users/${userId}/role`, {
-    method: "PATCH",
-    body: JSON.stringify({ role }),
+  return mutateJson<AdminUserItem>("PATCH", `/api/v1/admin/users/${userId}/role`, {
+    role,
   });
 }
 
@@ -414,25 +387,23 @@ export function updateAdminUserStatus(
   userId: string,
   isActive: boolean
 ): Promise<AdminUserItem> {
-  return apiRequest<AdminUserItem>(`/api/v1/admin/users/${userId}/status`, {
-    method: "PATCH",
-    body: JSON.stringify({ is_active: isActive }),
-  });
+  return mutateJson<AdminUserItem>(
+    "PATCH",
+    `/api/v1/admin/users/${userId}/status`,
+    { is_active: isActive }
+  );
 }
 
 export function fetchAdminDocuments(
   search?: string
 ): Promise<AdminDocumentItem[]> {
-  const qs = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
-  return apiRequest<AdminDocumentItem[]>(`/api/v1/admin/documents${qs}`, {
-    method: "GET",
-  });
+  return getJson<AdminDocumentItem[]>(
+    withSearchQuery("/api/v1/admin/documents", search)
+  );
 }
 
 export function fetchAdminPermissions(): Promise<AdminPermissionEntry[]> {
-  return apiRequest<AdminPermissionEntry[]>("/api/v1/admin/permissions", {
-    method: "GET",
-  });
+  return getJson<AdminPermissionEntry[]>("/api/v1/admin/permissions");
 }
 
 export function adminGrantDocumentPermission(
@@ -440,20 +411,18 @@ export function adminGrantDocumentPermission(
   email: string,
   accessLevel: "viewer" | "editor"
 ): Promise<AdminPermissionEntry> {
-  return apiRequest<AdminPermissionEntry>(
+  return mutateJson<AdminPermissionEntry>(
+    "POST",
     `/api/v1/admin/documents/${documentId}/permissions`,
-    {
-      method: "POST",
-      body: JSON.stringify({ email, access_level: accessLevel }),
-    }
+    { email, access_level: accessLevel }
   );
 }
 
 export function adminRevokeDocumentPermission(
   permissionId: string
 ): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>(
-    `/api/v1/admin/permissions/${permissionId}`,
-    { method: "DELETE" }
+  return mutateJson<{ message: string }>(
+    "DELETE",
+    `/api/v1/admin/permissions/${permissionId}`
   );
 }

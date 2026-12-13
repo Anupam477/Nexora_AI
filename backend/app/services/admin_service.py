@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.permissions import get_active_user_by_email, upsert_document_permission
 from app.models.chat import Conversation
 from app.models.document import Document, DocumentChunk, DocumentPermission
 from app.models.user import User
@@ -83,6 +84,35 @@ def list_all_users(db: Session, search: str | None = None) -> list[AdminUserItem
     ]
 
 
+def _get_user_or_404(db: Session, user_id: uuid.UUID) -> User:
+    target = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found.",
+        )
+    return target
+
+
+def _build_admin_user_item(db: Session, target: User) -> AdminUserItem:
+    doc_count = db.execute(
+        select(func.count(Document.id)).where(Document.owner_id == target.id)
+    ).scalar_one()
+    convo_count = db.execute(
+        select(func.count(Conversation.id)).where(Conversation.user_id == target.id)
+    ).scalar_one()
+    return AdminUserItem(
+        id=target.id,
+        full_name=target.full_name,
+        email=target.email,
+        role=target.role,
+        is_active=target.is_active,
+        document_count=int(doc_count),
+        conversation_count=int(convo_count),
+        created_at=target.created_at,
+    )
+
+
 def update_user_role(
     db: Session,
     admin_user: User,
@@ -90,14 +120,7 @@ def update_user_role(
     new_role: str,
 ) -> AdminUserItem:
     """Update a user's workspace role while preventing admin self-demotion."""
-    target = db.execute(
-        select(User).where(User.id == target_user_id)
-    ).scalar_one_or_none()
-    if target is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found.",
-        )
+    target = _get_user_or_404(db, target_user_id)
 
     if target.id == admin_user.id and new_role != "admin":
         raise HTTPException(
@@ -117,24 +140,7 @@ def update_user_role(
     )
     db.commit()
     db.refresh(target)
-
-    doc_count = db.execute(
-        select(func.count(Document.id)).where(Document.owner_id == target.id)
-    ).scalar_one()
-    convo_count = db.execute(
-        select(func.count(Conversation.id)).where(Conversation.user_id == target.id)
-    ).scalar_one()
-
-    return AdminUserItem(
-        id=target.id,
-        full_name=target.full_name,
-        email=target.email,
-        role=target.role,
-        is_active=target.is_active,
-        document_count=int(doc_count),
-        conversation_count=int(convo_count),
-        created_at=target.created_at,
-    )
+    return _build_admin_user_item(db, target)
 
 
 def update_user_status(
@@ -144,14 +150,7 @@ def update_user_status(
     is_active: bool,
 ) -> AdminUserItem:
     """Enable or disable a user account while preventing admin self-deactivation."""
-    target = db.execute(
-        select(User).where(User.id == target_user_id)
-    ).scalar_one_or_none()
-    if target is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found.",
-        )
+    target = _get_user_or_404(db, target_user_id)
 
     if target.id == admin_user.id and not is_active:
         raise HTTPException(
@@ -172,28 +171,7 @@ def update_user_status(
     )
     db.commit()
     db.refresh(target)
-
-    doc_count = db.execute(
-        select(func.count(Document.id)).where(Document.owner_id == target.id)
-    ).scalar_one()
-    convo_count = db.execute(
-        select(func.count(Conversation.id)).where(Conversation.user_id == target.id)
-    ).scalar_one()
-
-    return AdminUserItem(
-        id=target.id,
-        full_name=target.full_name,
-        email=target.email,
-        role=target.role,
-        is_active=target.is_active,
-        document_count=int(doc_count),
-        conversation_count=int(convo_counts_val(convo_count)),
-        created_at=target.created_at,
-    )
-
-
-def convo_counts_val(val: int) -> int:
-    return int(val)
+    return _build_admin_user_item(db, target)
 
 
 def list_all_documents(
@@ -296,40 +274,15 @@ def admin_grant_permission(
         )
 
     owner = db.execute(select(User).where(User.id == doc.owner_id)).scalar_one()
-    target = db.execute(
-        select(User).where(User.email == email.strip().lower())
-    ).scalar_one_or_none()
-    if target is None or not target.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No active user account found for that email address.",
-        )
-
-    if target.id == doc.owner_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This user is already the owner of this document.",
-        )
-
-    existing = db.execute(
-        select(DocumentPermission).where(
-            DocumentPermission.document_id == document_id,
-            DocumentPermission.user_id == target.id,
-        )
-    ).scalar_one_or_none()
-
-    if existing is not None:
-        existing.access_level = access_level
-        existing.granted_by = admin_user.id
-        perm = existing
-    else:
-        perm = DocumentPermission(
-            document_id=document_id,
-            user_id=target.id,
-            access_level=access_level,
-            granted_by=admin_user.id,
-        )
-        db.add(perm)
+    target = get_active_user_by_email(db, email)
+    perm = upsert_document_permission(
+        db,
+        document=doc,
+        target_user=target,
+        access_level=access_level,
+        granted_by=admin_user.id,
+        owner_error_detail="This user is already the owner of this document.",
+    )
 
     log_activity(
         db=db,

@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { MotionConfig, motion } from "framer-motion";
+import { ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { NexoraLogo } from "@/components/layout/nexora-logo";
-import { NAV_ITEMS } from "@/lib/navigation";
+import { getVisibleNavItems, type NavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 interface AppSidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
-  backendHealthy: boolean | null;
+}
+
+function getUserInitials(name?: string | null): string {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "NX";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 /**
@@ -23,24 +29,22 @@ interface AppSidebarProps {
 export function AppSidebar({
   collapsed,
   onToggleCollapse,
-  backendHealthy,
 }: AppSidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
-  const visibleItems = NAV_ITEMS.filter(
-    (item) => !item.adminOnly || user?.role === "admin"
-  );
+  const visibleItems = getVisibleNavItems(user?.role);
   const workspaceItems = visibleItems.filter((item) => item.section === "workspace");
   const systemItems = visibleItems.filter((item) => item.section === "system");
 
   return (
-    <motion.aside
-      initial={false}
-      animate={{ width: collapsed ? 76 : 256 }}
-      transition={{ duration: 0.2, ease: "easeInOut" }}
-      aria-label="Primary Sidebar"
-      className="hidden lg:flex shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]/55 dark:bg-[var(--card)]/90 backdrop-blur-md"
-    >
+    <MotionConfig reducedMotion="user">
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 76 : 256 }}
+        transition={{ duration: 0.2, ease: "easeInOut" }}
+        aria-label="Primary Sidebar"
+        className="hidden lg:flex shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface)]/55 dark:bg-[var(--card)]/90 backdrop-blur-xl"
+      >
       {/* Sidebar Brand & Collapse Button */}
       <div
         className={cn(
@@ -92,43 +96,43 @@ export function AppSidebar({
         />
       </nav>
 
-      {/* Live API & DB Indicator */}
+      {/* Workspace Account Profile Card */}
       <div className="border-t border-[var(--border)] p-3">
         <Link
-          href="/status"
-          title="View live system diagnostics"
+          href="/settings"
+          title="Account & Workspace Preferences"
           className={cn(
-            "flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)]/85 px-3 py-2.5 text-xs transition-colors hover:border-[var(--primary)]",
-            collapsed && "justify-center px-0"
+            "group flex items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)]/90 px-2.5 py-2 text-xs transition-all hover:border-[var(--primary)] hover:shadow-xs",
+            collapsed && "justify-center border-transparent bg-transparent px-0 hover:border-transparent hover:shadow-none"
           )}
         >
-          <span
-            className={cn(
-              "h-2.5 w-2.5 shrink-0 rounded-full",
-              backendHealthy === true
-                ? "bg-emerald-500"
-                : backendHealthy === false
-                  ? "bg-[var(--warm)]"
-                  : "bg-[var(--primary)] animate-pulse"
-            )}
-          />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--primary)]/35 bg-gradient-to-br from-[#8db9f0]/40 via-[#e9e8f8] to-[#f5b69e]/45 font-[family-name:var(--font-jakarta)] text-xs font-bold text-slate-900 shadow-2xs dark:from-[#8db9f0]/25 dark:via-[#1e293b] dark:to-[#f5b69e]/25 dark:text-slate-100">
+            {getUserInitials(user?.full_name)}
+          </span>
           {!collapsed ? (
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-[var(--foreground)]">
-                {backendHealthy === true
-                  ? "API & DB Online"
-                  : backendHealthy === false
-                    ? "Backend Offline"
-                    : "Checking Health..."}
-              </p>
-              <p className="truncate font-mono text-[10px] text-[var(--muted-foreground)]">
-                v0.1.0 · System Status
-              </p>
-            </div>
+            <>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate font-semibold text-[var(--foreground)]">
+                    {user?.full_name ?? "Workspace User"}
+                  </p>
+                  {user?.role ? (
+                    <span className="shrink-0 rounded bg-[var(--surface)] px-1.5 py-[1px] font-mono text-[9px] font-semibold text-[var(--primary-deep)] uppercase">
+                      {user.role}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="truncate text-[11px] text-[var(--muted-foreground)]">
+                  {user?.email ?? "Manage workspace preferences"}
+                </p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--muted-foreground)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--primary-deep)]" />
+            </>
           ) : null}
         </Link>
       </div>
-    </motion.aside>
+      </motion.aside>
+    </MotionConfig>
   );
 }
 
@@ -139,7 +143,7 @@ function SidebarGroup({
   collapsed,
 }: {
   label: string;
-  items: typeof NAV_ITEMS;
+  items: NavItem[];
   pathname: string;
   collapsed: boolean;
 }) {
@@ -175,11 +179,16 @@ function SidebarGroup({
             {active ? (
               <motion.span
                 layoutId="nexora-sidebar-active"
-                transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-[var(--primary)]/75 dark:bg-[var(--primary)]/25 border border-[var(--primary)]"
+                transition={{ type: "spring", stiffness: 420, damping: 30, mass: 0.8 }}
+                className="absolute inset-0 rounded-xl border border-white/80 bg-gradient-to-b from-white/95 via-[#e9e8f8]/75 to-[#8db9f0]/25 shadow-[0_6px_18px_-6px_rgba(37,99,235,0.22),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:border-[var(--primary)]/50 dark:from-[#8db9f0]/28 dark:via-[#1e293b]/85 dark:to-[#f5b69e]/15 dark:shadow-[0_6px_18px_-6px_rgba(141,185,240,0.3),inset_0_1px_0_rgba(255,255,255,0.18)]"
               />
             ) : null}
-            <Icon className="relative z-10 h-4 w-4 shrink-0" />
+            <Icon
+              className={cn(
+                "relative z-10 h-4 w-4 shrink-0 transition-transform",
+                active && "scale-105 text-[var(--primary-deep)]"
+              )}
+            />
             {!collapsed ? (
               <span className="relative z-10 truncate">{item.title}</span>
             ) : null}

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { BookOpenCheck, FileSpreadsheet, FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { BookOpenCheck, Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { getDocumentFileIcon } from "@/lib/document-ui";
 import { cn } from "@/lib/utils";
 import type { CitationItem } from "@/types/chat";
 
@@ -13,9 +15,11 @@ interface SourceInspectorPanelProps {
   onSelectCitation: (label: string) => void;
 }
 
+const EXCERPT_PREVIEW_LIMIT = 340;
+
 /**
- * Displays verified source excerpts, page/sheet numbers, and similarity scores
- * for the active AI Chat answer.
+ * Displays verified source excerpts, animated relevance bars, copy controls,
+ * and page/sheet citations for the active AI Chat answer.
  */
 export function SourceInspectorPanel({
   citations,
@@ -23,7 +27,9 @@ export function SourceInspectorPanel({
   onSelectCitation,
 }: SourceInspectorPanelProps) {
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!selectedLabel || citations.length === 0) return;
@@ -37,86 +43,163 @@ export function SourceInspectorPanel({
     }
   }, [selectedLabel, citations]);
 
+  const handleCopyExcerpt = async (key: string, excerpt: string) => {
+    try {
+      await navigator.clipboard.writeText(excerpt);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1600);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 py-3.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)]/75 px-4 py-3">
         <div className="flex items-center gap-2">
-          <BookOpenCheck className="h-4 w-4 text-[var(--primary-deep)]" />
-          <h3 className="font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--primary)]/15 text-[var(--primary-deep)]">
+            <BookOpenCheck className="h-3.5 w-3.5" />
+          </span>
+          <h3 className="font-[family-name:var(--font-jakarta)] text-xs font-semibold tracking-wide text-[var(--foreground)] uppercase">
             Source Inspector
           </h3>
         </div>
         <Badge variant="surface" className="font-mono text-[10px]">
-          {citations.length} Source(s)
+          {citations.length} {citations.length === 1 ? "Source" : "Sources"}
         </Badge>
       </div>
 
-      <div ref={scrollAreaRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={scrollAreaRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
         {citations.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/35 p-5 text-center">
-            <p className="text-xs font-semibold text-[var(--foreground)]">
-              No Sources Selected
+          <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--background)]/40 p-6 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface)] text-[var(--primary-deep)]">
+              <BookOpenCheck className="h-5 w-5 opacity-80" />
+            </div>
+            <p className="mt-3 text-xs font-semibold text-[var(--foreground)]">
+              No Sources Active
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
-              When AI answers from your documents, click any citation pill (e.g.,{" "}
-              <code className="font-mono">[S1]</code>) to inspect the exact source
-              page excerpt here.
+            <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+              Click any citation badge (like <code className="font-mono">[S1]</code>)
+              inside an answer to inspect its verified source passage.
             </p>
           </div>
         ) : (
-          citations.map((item) => {
+          citations.map((item, idx) => {
+            const cardKey = `${item.citation_label}-${item.chunk_index}-${item.document_id}`;
             const active = selectedLabel === item.citation_label;
-            const Icon = item.file_type === "xlsx" ? FileSpreadsheet : FileText;
-            const scorePct = Math.min(100, Math.max(0, Math.round(item.similarity_score * 100)));
+            const Icon = getDocumentFileIcon(item.file_type);
+            const scorePct = Math.min(
+              100,
+              Math.max(0, Math.round(item.similarity_score * 100))
+            );
+            const isLong = item.excerpt.length > EXCERPT_PREVIEW_LIMIT;
+            const isExpanded = Boolean(expandedKeys[cardKey]);
+            const displayedExcerpt =
+              isLong && !isExpanded
+                ? `${item.excerpt.slice(0, EXCERPT_PREVIEW_LIMIT).trimEnd()}...`
+                : item.excerpt;
 
             return (
-              <button
-                key={`${item.citation_label}-${item.chunk_index}-${item.document_id}`}
+              <motion.div
+                key={cardKey}
                 ref={(el) => {
                   itemRefs.current[item.citation_label] = el;
                 }}
-                type="button"
-                onClick={() => onSelectCitation(item.citation_label)}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.05, 0.2) }}
                 className={cn(
-                  "w-full rounded-2xl border p-3.5 text-left transition-all cursor-pointer",
+                  "rounded-2xl border p-3.5 transition-all",
                   active
-                    ? "border-[var(--primary)] bg-[var(--primary)]/15 shadow-xs"
-                    : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]/60"
+                    ? "border-[var(--primary)] bg-[var(--primary)]/10 shadow-xs ring-1 ring-[var(--primary)]/25"
+                    : "border-[var(--border)]/80 bg-[var(--card)] hover:border-[var(--primary)]/55"
                 )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCitation(item.citation_label)}
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer"
+                  >
                     <Badge variant="primary" className="font-mono text-[10px]">
-                      [{item.citation_label}]
+                      {item.citation_label}
                     </Badge>
                     <Badge variant="warm" className="font-mono text-[10px]">
                       {item.sheet_name
                         ? `Sheet: ${item.sheet_name}`
                         : `Page ${item.page_number}`}
                     </Badge>
+                  </button>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="rounded-md bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--primary-deep)]">
+                      {scorePct}%
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyExcerpt(cardKey, item.excerpt)}
+                      title="Copy source excerpt"
+                      aria-label={`Copy excerpt for ${item.citation_label}`}
+                      className="rounded-lg p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--foreground)] cursor-pointer"
+                    >
+                      {copiedKey === cardKey ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-[var(--primary-deep)]">
-                    {scorePct}% match
-                  </span>
                 </div>
 
-                <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
+                <button
+                  type="button"
+                  onClick={() => onSelectCitation(item.citation_label)}
+                  className="mt-2.5 flex w-full items-center gap-1.5 text-left text-xs font-semibold text-[var(--foreground)] cursor-pointer"
+                  title={item.filename}
+                >
                   <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--primary-deep)]" />
                   <span className="truncate">{item.filename}</span>
-                </div>
+                </button>
 
-                {/* Similarity Visual Bar */}
+                {/* Animated Relevance Meter */}
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--primary)]"
-                    style={{ width: `${Math.max(8, scorePct)}%` }}
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(8, scorePct)}%` }}
+                    transition={{ duration: 0.45, ease: "easeOut" }}
+                    className="h-full rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--primary-deep)]"
                   />
                 </div>
 
-                <p className="mt-2.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                  &ldquo;{item.excerpt}&rdquo;
-                </p>
-              </button>
+                {/* Clean Excerpt Reader Box */}
+                <div className="mt-2.5 rounded-xl border border-[var(--border)]/60 bg-[var(--background)]/65 p-2.5">
+                  <p className="text-[11.5px] leading-relaxed text-[var(--muted-foreground)]">
+                    {displayedExcerpt}
+                  </p>
+                  {isLong ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedKeys((prev) => ({
+                          ...prev,
+                          [cardKey]: !isExpanded,
+                        }))
+                      }
+                      className="mt-1.5 inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[var(--primary-deep)] hover:underline cursor-pointer"
+                    >
+                      {isExpanded ? (
+                        <>
+                          Show less <ChevronUp className="h-3 w-3" />
+                        </>
+                      ) : (
+                        <>
+                          Read full excerpt <ChevronDown className="h-3 w-3" />
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
+              </motion.div>
             );
           })
         )}

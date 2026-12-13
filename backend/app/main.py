@@ -4,13 +4,16 @@ from contextlib import asynccontextmanager
 import logging
 import time
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import init_db
+from app.rag.embeddings import EmbeddingConfigurationError, EmbeddingServiceError
+from app.rag.generator import AnswerGenerationError
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -69,6 +72,25 @@ app.add_middleware(
 
 # Mount all v1 endpoints under the /api/v1 prefix.
 app.include_router(api_router, prefix="/api/v1")
+
+
+@app.exception_handler(EmbeddingConfigurationError)
+async def handle_embedding_config_error(
+    _request: Request, exc: EmbeddingConfigurationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": str(exc)},
+    )
+
+
+@app.exception_handler(EmbeddingServiceError)
+@app.exception_handler(AnswerGenerationError)
+async def handle_upstream_ai_error(_request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        content={"detail": str(exc)},
+    )
 
 
 @app.get("/", tags=["Root"])

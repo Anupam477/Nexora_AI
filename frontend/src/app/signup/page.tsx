@@ -3,13 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, UserPlus } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
+import { AuthMiniOrb, type CompanionMood } from "@/components/auth/auth-companion-orb";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { FormField, Input } from "@/components/ui/input";
-import { ApiError } from "@/lib/api";
+import { PasswordInput } from "@/components/ui/password-input";
+import { getErrorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 export default function SignupPage() {
   const { register, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -18,7 +22,10 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<
+    "name" | "email" | "password" | null
+  >(null);
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +34,28 @@ export default function SignupPage() {
       router.replace("/dashboard");
     }
   }, [authLoading, isAuthenticated, router]);
+
+  const companionMood: CompanionMood = submitting
+    ? "loading"
+    : error
+      ? "error"
+      : focusedField === "password"
+        ? passwordVisible
+          ? "peek"
+          : "secret"
+        : focusedField === "name" || focusedField === "email"
+          ? "typing"
+          : "idle";
+
+  const activeTextLen =
+    focusedField === "name"
+      ? fullName.length
+      : focusedField === "email"
+        ? email.length
+        : 0;
+  const lookX = focusedField && focusedField !== "password"
+    ? Math.min(1, activeTextLen / 18) * 1.4 - 0.6
+    : 0;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -37,7 +66,9 @@ export default function SignupPage() {
       return;
     }
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      setError("Password must be at least 8 characters and include 1 letter and 1 number.");
+      setError(
+        "Password must be at least 8 characters and include 1 letter and 1 number."
+      );
       return;
     }
 
@@ -50,11 +81,9 @@ export default function SignupPage() {
       });
       router.replace("/dashboard");
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Signup failed. Ensure backend server is running.");
-      }
+      setError(
+        getErrorMessage(err, "Signup failed. Ensure backend server is running.")
+      );
     } finally {
       setSubmitting(false);
     }
@@ -64,39 +93,45 @@ export default function SignupPage() {
     <AuthShell
       badge="CREATE ACCOUNT"
       title="Join Nexora AI"
-      subtitle="Create your personal or team RAG workspace account."
+      subtitle="Create your personal or team Enterprise RAG workspace account."
+      companionMood={companionMood}
+      lookX={lookX}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3.5 text-xs font-medium text-[var(--danger-fg)]"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
+        {error ? <AlertBanner message={error} /> : null}
 
-        <FormField id="signup-name" label="Full Name">
+        <FormField id="signup-name" label="Full name">
           <Input
             id="signup-name"
             type="text"
             autoComplete="name"
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onFocus={() => setFocusedField("name")}
+            onBlur={() => setFocusedField(null)}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              if (error) setError(null);
+            }}
             placeholder="Anupam Kumar"
+            className="h-11 rounded-xl bg-[var(--card)]"
             required
           />
         </FormField>
 
-        <FormField id="signup-email" label="Work Email">
+        <FormField id="signup-email" label="Work email">
           <Input
             id="signup-email"
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onFocus={() => setFocusedField("email")}
+            onBlur={() => setFocusedField(null)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
             placeholder="anupam@nexora.ai"
+            className="h-11 rounded-xl bg-[var(--card)]"
             required
           />
         </FormField>
@@ -106,44 +141,53 @@ export default function SignupPage() {
           label="Password"
           hint="Minimum 8 characters, at least 1 letter and 1 number."
         >
-          <div className="relative">
-            <Input
-              id="signup-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Create a strong password"
-              className="pr-10"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
-          </div>
+          <PasswordInput
+            id="signup-password"
+            autoComplete="new-password"
+            value={password}
+            onFocus={() => setFocusedField("password")}
+            onBlur={() => setFocusedField(null)}
+            onVisibilityChange={setPasswordVisible}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="Create a strong password"
+            className="h-11 rounded-xl bg-[var(--card)]"
+            required
+          />
         </FormField>
 
-        <Button
+        <motion.button
           type="submit"
-          variant="primary"
-          size="lg"
-          isLoading={submitting}
-          className="w-full"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.985 }}
+          disabled={submitting}
+          className={cn(
+            "mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition-all cursor-pointer",
+            "bg-slate-900 text-white hover:bg-slate-800 dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]",
+            "disabled:cursor-not-allowed disabled:opacity-70"
+          )}
         >
-          <UserPlus className="h-4 w-4" />
-          {submitting ? "Creating account..." : "Create Account"}
-        </Button>
+          {submitting ? (
+            <>
+              <AuthMiniOrb />
+              <span>Creating account...</span>
+            </>
+          ) : (
+            <>
+              <span>Create account</span>
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </motion.button>
 
-        <p className="pt-2 text-center text-sm text-[var(--muted-foreground)]">
+        <p className="rounded-xl border border-[var(--border)]/70 bg-[var(--surface)]/45 px-3 py-2 text-center text-[11px] text-[var(--muted-foreground)]">
+          First registered account becomes <code className="font-mono font-semibold">admin</code>;
+          subsequent accounts receive <code className="font-mono font-semibold">member</code>.
+        </p>
+
+        <p className="pt-1 text-center text-sm text-[var(--muted-foreground)]">
           Already have an account?{" "}
           <Link
             href="/login"

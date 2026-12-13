@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, Trash2, UserPlus } from "lucide-react";
+import { Trash2, UserPlus } from "lucide-react";
 
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField, Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/state-views";
 import {
-  ApiError,
   fetchDocumentPermissions,
   revokeDocumentPermission,
   shareDocument,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import type { DocumentItem, DocumentPermissionItem } from "@/types/document";
 
 interface DocumentShareDialogProps {
@@ -45,11 +46,7 @@ export function DocumentShareDialog({
         if (active) setPermissions(list);
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Failed to load permissions."
-          );
+          setError(getErrorMessage(err, "Failed to load permissions."));
         }
       } finally {
         if (active) setLoading(false);
@@ -80,11 +77,7 @@ export function DocumentShareDialog({
       });
       setEmail("");
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Failed to grant permission."
-      );
+      setError(getErrorMessage(err, "Failed to grant permission."));
     } finally {
       setSubmitting(false);
     }
@@ -97,11 +90,7 @@ export function DocumentShareDialog({
       await revokeDocumentPermission(document.id, permissionId);
       setPermissions((prev) => prev.filter((item) => item.id !== permissionId));
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Failed to revoke permission."
-      );
+      setError(getErrorMessage(err, "Failed to revoke permission."));
     }
   };
 
@@ -113,15 +102,7 @@ export function DocumentShareDialog({
       description="Grant viewer or editor access on this document to selected workspace users."
     >
       <div className="space-y-5">
-        {error ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-2xl border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3 text-xs font-medium text-[var(--danger-fg)]"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
+        {error ? <AlertBanner message={error} className="p-3" /> : null}
 
         <form onSubmit={handleShare} className="space-y-3">
           <FormField id="share-email" label="Workspace User Email">

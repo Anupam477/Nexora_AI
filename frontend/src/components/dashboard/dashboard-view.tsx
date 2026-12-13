@@ -1,19 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
-  Activity,
   ArrowUpRight,
   BarChart3,
   CheckCircle2,
   Clock,
-  FileSpreadsheet,
   FileText,
   FolderOpen,
   HardDrive,
   History,
   Layers,
+  LayoutGrid,
   MessageSquare,
   RefreshCw,
   Settings,
@@ -32,92 +32,32 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { LiquidTabs, type LiquidTabOption } from "@/components/ui/liquid-tabs";
 import {
   ErrorState,
   LoadingState,
 } from "@/components/ui/state-views";
-import { ApiError, fetchDashboardSummary } from "@/lib/api";
+import { useAsyncData } from "@/hooks/use-async-data";
+import { fetchDashboardSummary } from "@/lib/api";
+import { getDocumentFileIcon, getStatusBadgeVariant } from "@/lib/document-ui";
 import { formatBytes, formatRelativeTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { DashboardSummaryResponse } from "@/types/dashboard";
 
-function getStatusBadgeVariant(
-  status: string
-): "success" | "primary" | "warm" | "danger" | "surface" {
-  switch (status) {
-    case "ready":
-      return "success";
-    case "processing":
-      return "primary";
-    case "pending":
-      return "warm";
-    case "failed":
-      return "danger";
-    default:
-      return "surface";
-  }
-}
+type DashboardTab = "overview" | "breakdown" | "documents" | "activity";
 
 /**
  * Real PostgreSQL-backed Dashboard displaying document stats, format breakdown,
- * recent activity timeline, and working quick navigation actions.
+ * recent activity timeline, and liquid tab navigation responsive on desktop & phone.
  */
 export function DashboardView() {
-  const [data, setData] = useState<DashboardSummaryResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadSummary = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
-      setRefreshing(true);
-    }
-    try {
-      const summary = await fetchDashboardSummary();
-      setData(summary);
-      setError(null);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Failed to load dashboard summary. Verify backend server is running.");
-      }
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    async function init() {
-      try {
-        const summary = await fetchDashboardSummary();
-        if (active) {
-          setData(summary);
-          setError(null);
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Failed to load dashboard summary. Verify backend server is running."
-          );
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void init();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
+  const fetcher = useCallback(() => fetchDashboardSummary(), []);
+  const { data, loading, refreshing, error, reload, retry } =
+    useAsyncData<DashboardSummaryResponse>(fetcher, {
+      fallbackError:
+        "Failed to load dashboard summary. Verify backend server is running.",
+    });
 
   if (loading) {
     return (
@@ -132,10 +72,7 @@ export function DashboardView() {
       <ErrorState
         title="Unable to Load Dashboard"
         message={error ?? "Unknown error occurred."}
-        onRetry={() => {
-          setLoading(true);
-          void loadSummary(false);
-        }}
+        onRetry={retry}
       />
     );
   }
@@ -154,6 +91,7 @@ export function DashboardView() {
       href: "/documents",
       icon: FolderOpen,
       accent: "primary",
+      spanFull: false,
     },
     {
       title: "AI Chat",
@@ -161,6 +99,7 @@ export function DashboardView() {
       href: "/chat",
       icon: MessageSquare,
       accent: "warm",
+      spanFull: false,
     },
     {
       title: "Chat History",
@@ -168,6 +107,7 @@ export function DashboardView() {
       href: "/history",
       icon: History,
       accent: "surface",
+      spanFull: false,
     },
     {
       title: "Analytics",
@@ -175,29 +115,37 @@ export function DashboardView() {
       href: "/analytics",
       icon: BarChart3,
       accent: "primary",
+      spanFull: false,
     },
-    data.user_role === "admin"
-      ? {
-          title: "Admin Panel",
-          subtitle: "Users & permissions",
-          href: "/admin",
-          icon: ShieldCheck,
-          accent: "warm",
-        }
-      : {
-          title: "Settings",
-          subtitle: "Profile & PWA install",
-          href: "/settings",
-          icon: Settings,
-          accent: "surface",
-        },
-    {
-      title: "System Health",
-      subtitle: "FastAPI & pgvector",
-      href: "/status",
-      icon: Activity,
-      accent: "surface",
-    },
+    ...(data.user_role === "admin"
+      ? [
+          {
+            title: "Admin Panel",
+            subtitle: "Users & permissions",
+            href: "/admin",
+            icon: ShieldCheck,
+            accent: "warm",
+            spanFull: false,
+          },
+          {
+            title: "Settings",
+            subtitle: "Profile & PWA install",
+            href: "/settings",
+            icon: Settings,
+            accent: "surface",
+            spanFull: false,
+          },
+        ]
+      : [
+          {
+            title: "Settings",
+            subtitle: "Profile, theme & PWA install",
+            href: "/settings",
+            icon: Settings,
+            accent: "surface",
+            spanFull: true,
+          },
+        ]),
   ];
 
   const typeRows = [
@@ -218,67 +166,118 @@ export function DashboardView() {
     },
   ];
 
+  const dashboardTabs: LiquidTabOption<DashboardTab>[] = [
+    { id: "overview", label: "All Overview", icon: LayoutGrid },
+    { id: "breakdown", label: "Breakdown", icon: Layers },
+    {
+      id: "documents",
+      label: "Recent Files",
+      icon: FolderOpen,
+      badge: recentDocs.length,
+    },
+    {
+      id: "activity",
+      label: "Activity",
+      icon: Clock,
+      badge: recentActivity.length,
+    },
+  ];
+
+  const showKpiAndBreakdown =
+    activeTab === "overview" || activeTab === "breakdown";
+  const showQuickActions =
+    activeTab === "overview" ||
+    activeTab === "breakdown" ||
+    activeTab === "activity";
+  const showRecentDocs =
+    activeTab === "overview" || activeTab === "documents";
+  const showRecentActivity =
+    activeTab === "overview" || activeTab === "activity";
+
   return (
-    <div className="space-y-6">
-      {/* Header Welcome Card */}
-      <Card className="overflow-hidden border-[var(--primary)]/35 bg-gradient-to-br from-[var(--primary)]/18 via-[var(--surface)]/80 to-[var(--warm)]/18 dark:from-[var(--primary)]/12 dark:via-[var(--card)] dark:to-[var(--warm)]/10">
-        <CardContent className="flex flex-col gap-5 pt-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">
-                <Sparkles className="h-3.5 w-3.5" />
-                Nexora RAG Workspace
-              </Badge>
-              <Badge variant={stats.ready_count > 0 ? "success" : "warm"}>
-                {stats.ready_count > 0
-                  ? `${stats.ready_count} Indexed Ready`
-                  : "Ready for First Upload"}
-              </Badge>
+    <MotionConfig reducedMotion="user">
+      <div className="space-y-6">
+        {/* Header Welcome Card */}
+        <Card className="overflow-hidden border-[var(--primary)]/35 bg-gradient-to-br from-[var(--primary)]/18 via-[var(--surface)]/80 to-[var(--warm)]/18 dark:from-[var(--primary)]/12 dark:via-[var(--card)] dark:to-[var(--warm)]/10">
+          <CardContent className="flex flex-col gap-5 pt-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="primary">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Nexora RAG Workspace
+                </Badge>
+                <Badge variant={stats.ready_count > 0 ? "success" : "warm"}>
+                  {stats.ready_count > 0
+                    ? `${stats.ready_count} Indexed Ready`
+                    : "Ready for First Upload"}
+                </Badge>
+              </div>
+              <h2 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
+                Welcome back, {data.user_name}
+              </h2>
+              <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+                Manage your documents, track vector indexing progress, and start asking AI
+                questions backed by verifiable source citations.
+              </p>
             </div>
-            <h2 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
-              Welcome back, {data.user_name}
-            </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
-              Manage your documents, track vector indexing progress, and start asking AI
-              questions backed by verifiable source citations.
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/documents"
-              className={buttonVariants({ variant: "primary", size: "md" })}
-            >
-              <UploadCloud className="h-4 w-4" />
-              Upload Document
-            </Link>
-            <Link
-              href="/chat"
-              className={buttonVariants({ variant: "warm", size: "md" })}
-            >
-              <MessageSquare className="h-4 w-4" />
-              Ask AI Chat
-            </Link>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              isLoading={refreshing}
-              onClick={() => void loadSummary(true)}
-              title="Refresh workspace statistics"
-            >
-              <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
-              {refreshing ? "Syncing..." : "Refresh"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/documents"
+                className={buttonVariants({ variant: "primary", size: "md" })}
+              >
+                <UploadCloud className="h-4 w-4" />
+                Upload Document
+              </Link>
+              <Link
+                href="/chat"
+                className={buttonVariants({ variant: "warm", size: "md" })}
+              >
+                <MessageSquare className="h-4 w-4" />
+                Ask AI Chat
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                isLoading={refreshing}
+                onClick={() => void reload(true)}
+                title="Refresh workspace statistics"
+              >
+                <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
+                {refreshing ? "Syncing..." : "Refresh"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* 4 KPI Summary Cards */}
-      <section
-        aria-label="Document statistics"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
+        {/* Liquid Glass Dashboard Section Tabs (Desktop & Mobile Scrollable) */}
+        <div className="flex justify-start">
+          <LiquidTabs
+            tabs={dashboardTabs}
+            activeId={activeTab}
+            onChange={setActiveTab}
+            layoutId="nexora-dashboard-liquid-tab"
+            ariaLabel="Dashboard section tabs"
+            className="w-full sm:w-auto"
+          />
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="space-y-6"
+          >
+            {/* 4 KPI Summary Cards */}
+            {showKpiAndBreakdown ? (
+              <section
+                aria-label="Document statistics"
+                className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+              >
         <Link href="/documents" className="group block">
           <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]">
             <CardContent className="pt-5">
@@ -369,10 +368,13 @@ export function DashboardView() {
           </CardContent>
         </Card>
       </section>
+            ) : null}
 
       {/* Format Distribution + Quick Actions */}
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
+      {showKpiAndBreakdown || showQuickActions ? (
+        <div className="grid gap-6 lg:grid-cols-5">
+          {showKpiAndBreakdown ? (
+            <Card className="lg:col-span-2">
           <CardHeader>
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-[var(--primary-deep)]" />
@@ -414,8 +416,10 @@ export function DashboardView() {
             </div>
           </CardContent>
         </Card>
+          ) : null}
 
-        <Card className="lg:col-span-3">
+          {showQuickActions ? (
+            <Card className={showKpiAndBreakdown ? "lg:col-span-3" : "lg:col-span-5"}>
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <CardDescription>
@@ -429,7 +433,10 @@ export function DashboardView() {
                 <Link
                   key={action.href}
                   href={action.href}
-                  className="group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-3.5 transition-all hover:-translate-y-0.5 hover:border-[var(--primary)] hover:bg-[var(--surface)]/80"
+                  className={cn(
+                    "group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-3.5 transition-all hover:-translate-y-0.5 hover:border-[var(--primary)] hover:bg-[var(--surface)]/80",
+                    action.spanFull && "sm:col-span-2"
+                  )}
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div
@@ -457,11 +464,15 @@ export function DashboardView() {
             })}
           </CardContent>
         </Card>
-      </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Recent Documents + Recent Activity */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      {showRecentDocs || showRecentActivity ? (
+        <div className="grid gap-6 lg:grid-cols-12">
+          {showRecentDocs ? (
+            <Card className={showRecentActivity ? "lg:col-span-7" : "lg:col-span-12"}>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>Recent Documents</CardTitle>
@@ -536,8 +547,7 @@ export function DashboardView() {
             ) : (
               <div className="space-y-2.5">
                 {recentDocs.map((doc) => {
-                  const Icon =
-                    doc.file_type === "xlsx" ? FileSpreadsheet : FileText;
+                  const Icon = getDocumentFileIcon(doc.file_type);
                   return (
                     <Link
                       key={doc.id}
@@ -576,8 +586,10 @@ export function DashboardView() {
             )}
           </CardContent>
         </Card>
+          ) : null}
 
-        <Card className="lg:col-span-5">
+          {showRecentActivity ? (
+            <Card className={showRecentDocs ? "lg:col-span-5" : "lg:col-span-12"}>
           <CardHeader>
             <CardTitle>Recent Activity</CardTitle>
             <CardDescription>
@@ -615,7 +627,12 @@ export function DashboardView() {
             )}
           </CardContent>
         </Card>
+          ) : null}
+        </div>
+      ) : null}
+          </motion.div>
+        </AnimatePresence>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

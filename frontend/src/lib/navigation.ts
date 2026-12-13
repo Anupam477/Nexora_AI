@@ -82,15 +82,11 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Manage users, roles & document-level permissions",
     adminOnly: true,
   },
-  {
-    title: "System Health",
-    href: "/status",
-    icon: Activity,
-    section: "system",
-    phaseLabel: "Diagnostics",
-    description: "Live FastAPI & PostgreSQL + pgvector diagnostics",
-  },
 ];
+
+export function getVisibleNavItems(role?: string): NavItem[] {
+  return NAV_ITEMS.filter((item) => !item.adminOnly || role === "admin");
+}
 
 export function getNavItemByPath(pathname: string): NavItem | undefined {
   if (pathname === "/ui-kit") {

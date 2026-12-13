@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Eye,
-  FileSpreadsheet,
-  FileText,
   FolderOpen,
   RefreshCw,
   Search,
@@ -27,43 +25,24 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/ui/state-views";
+import { useAsyncData } from "@/hooks/use-async-data";
 import {
-  ApiError,
   deleteDocument,
   fetchDocuments,
   indexDocumentVectors,
   reprocessDocument,
 } from "@/lib/api";
+import { getDocumentFileIcon, getStatusBadgeVariant } from "@/lib/document-ui";
+import { getErrorMessage } from "@/lib/errors";
 import { formatBytes, formatRelativeTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { DocumentItem } from "@/types/document";
-
-function getStatusVariant(
-  status: string
-): "success" | "primary" | "warm" | "danger" | "surface" {
-  switch (status) {
-    case "ready":
-      return "success";
-    case "processing":
-      return "primary";
-    case "pending":
-      return "warm";
-    case "failed":
-      return "danger";
-    default:
-      return "surface";
-  }
-}
 
 /**
  * Full Document Management Workspace:
  * Upload, Search/Filter, Auto-polling Status, Text Preview, Sharing & Delete.
  */
 export function DocumentsView() {
-  const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const [search, setSearch] = useState("");
   const [scope, setScope] = useState<"all" | "owned" | "shared">("all");
   const [fileType, setFileType] = useState<string>("all");
@@ -75,60 +54,23 @@ export function DocumentsView() {
   const [deleting, setDeleting] = useState(false);
   const [indexingDocId, setIndexingDocId] = useState<string | null>(null);
 
-  const loadDocuments = useCallback(async () => {
-    try {
-      const list = await fetchDocuments({
+  const fetcher = useCallback(
+    () =>
+      fetchDocuments({
         search,
         scope,
         fileType,
         status: statusFilter,
-      });
-      setDocuments(list);
-      setError(null);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Failed to load documents. Verify backend server is running."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [search, scope, fileType, statusFilter]);
+      }),
+    [search, scope, fileType, statusFilter]
+  );
 
-  useEffect(() => {
-    let active = true;
-
-    async function runFetch() {
-      try {
-        const list = await fetchDocuments({
-          search,
-          scope,
-          fileType,
-          status: statusFilter,
-        });
-        if (active) {
-          setDocuments(list);
-          setError(null);
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Failed to load documents. Verify backend server is running."
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void runFetch();
-    return () => {
-      active = false;
-    };
-  }, [search, scope, fileType, statusFilter]);
+  const { data, setData, loading, error, setError, reload } =
+    useAsyncData<DocumentItem[]>(fetcher, {
+      fallbackError:
+        "Failed to load documents. Verify backend server is running.",
+    });
+  const documents = data ?? [];
 
   // Auto-poll while any document is in pending or processing state
   const hasActiveProcessing = documents.some(
@@ -138,19 +80,17 @@ export function DocumentsView() {
   useEffect(() => {
     if (!hasActiveProcessing) return;
     const timer = setInterval(() => {
-      void loadDocuments();
+      void reload();
     }, 2500);
     return () => clearInterval(timer);
-  }, [hasActiveProcessing, loadDocuments]);
+  }, [hasActiveProcessing, reload]);
 
   const handleReprocess = async (docId: string) => {
     try {
       await reprocessDocument(docId);
-      await loadDocuments();
+      await reload();
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to start reprocessing."
-      );
+      setError(getErrorMessage(err, "Failed to start reprocessing."));
     }
   };
 
@@ -162,11 +102,9 @@ export function DocumentsView() {
       if (res.rag_error) {
         setError(res.rag_error);
       }
-      await loadDocuments();
+      await reload();
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to start vector indexing."
-      );
+      setError(getErrorMessage(err, "Failed to start vector indexing."));
     } finally {
       setIndexingDocId(null);
     }
@@ -177,12 +115,12 @@ export function DocumentsView() {
     setDeleting(true);
     try {
       await deleteDocument(deleteTarget.id);
-      setDocuments((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      setData((prev) =>
+        (prev ?? []).filter((item) => item.id !== deleteTarget.id)
+      );
       setDeleteTarget(null);
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to delete document."
-      );
+      setError(getErrorMessage(err, "Failed to delete document."));
     } finally {
       setDeleting(false);
     }
@@ -192,7 +130,7 @@ export function DocumentsView() {
     <div className="space-y-6">
       <DocumentUploadZone
         onUploaded={() => {
-          void loadDocuments();
+          void reload();
         }}
       />
 
@@ -209,7 +147,7 @@ export function DocumentsView() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void loadDocuments()}
+              onClick={() => void reload()}
             >
               <RefreshCw
                 className={cn("h-3.5 w-3.5", hasActiveProcessing && "animate-spin")}
@@ -281,7 +219,7 @@ export function DocumentsView() {
           {loading ? (
             <LoadingState rows={3} />
           ) : error ? (
-            <ErrorState message={error} onRetry={() => void loadDocuments()} />
+            <ErrorState message={error} onRetry={() => void reload()} />
           ) : documents.length === 0 ? (
             <EmptyState
               icon={FolderOpen}
@@ -291,8 +229,7 @@ export function DocumentsView() {
           ) : (
             <div className="space-y-3">
               {documents.map((doc) => {
-                const Icon =
-                  doc.file_type === "xlsx" ? FileSpreadsheet : FileText;
+                const Icon = getDocumentFileIcon(doc.file_type);
                 const canEdit = doc.is_owner || doc.access_level === "editor";
 
                 return (
@@ -310,7 +247,7 @@ export function DocumentsView() {
                             {doc.title}
                           </h3>
                           <Badge
-                            variant={getStatusVariant(doc.status)}
+                            variant={getStatusBadgeVariant(doc.status)}
                             className="capitalize text-[10px]"
                           >
                             {doc.status}

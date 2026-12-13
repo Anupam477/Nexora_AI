@@ -23,10 +23,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState } from "@/components/ui/state-views";
 import {
-  ApiError,
   evaluateRetrieval,
   searchVectorChunks,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import type {
   EvaluationResponse,
   RetrievedChunkMatch,
@@ -78,9 +78,10 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
       setHasSearched(true);
     } catch (err) {
       setSearchError(
-        err instanceof ApiError
-          ? err.message
-          : "Retrieval search failed. Check backend server and GEMINI_API_KEY."
+        getErrorMessage(
+          err,
+          "Retrieval search failed. Check backend server and GEMINI_API_KEY."
+        )
       );
     } finally {
       setSearching(false);
@@ -98,11 +99,7 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
       });
       setEvalResult(report);
     } catch (err) {
-      setEvalError(
-        err instanceof ApiError
-          ? err.message
-          : "Failed to run retrieval evaluation."
-      );
+      setEvalError(getErrorMessage(err, "Failed to run retrieval evaluation."));
     } finally {
       setEvaluating(false);
     }

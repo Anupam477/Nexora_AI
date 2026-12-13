@@ -2,8 +2,6 @@
 
 import { useRef, useState } from "react";
 import {
-  AlertCircle,
-  CheckCircle2,
   FileSpreadsheet,
   FileText,
   FileUp,
@@ -11,11 +9,13 @@ import {
   X,
 } from "lucide-react";
 
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FormField, Input } from "@/components/ui/input";
-import { ApiError, uploadDocument } from "@/lib/api";
+import { uploadDocument } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import { formatBytes } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { DocumentItem } from "@/types/document";
@@ -94,9 +94,7 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
       onUploaded(created);
     } catch (err) {
       setError(
-        err instanceof ApiError
-          ? err.message
-          : "Upload failed. Verify backend server is running."
+        getErrorMessage(err, "Upload failed. Verify backend server is running.")
       );
     } finally {
       setUploading(false);
@@ -216,21 +214,10 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
           </div>
         ) : null}
 
-        {error ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3.5 text-xs font-medium text-[var(--danger-fg)]"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
+        {error ? <AlertBanner message={error} /> : null}
 
         {successMsg ? (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-500/30 bg-[var(--success-bg)] p-3.5 text-xs font-medium text-[var(--success-fg)]">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{successMsg}</span>
-          </div>
+          <AlertBanner variant="success" message={successMsg} />
         ) : null}
       </CardContent>
     </Card>

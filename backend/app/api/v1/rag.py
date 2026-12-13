@@ -12,7 +12,6 @@ from app.rag.advanced import advanced_search
 from app.rag.embeddings import (
     EmbeddingConfigurationError,
     EmbeddingProvider,
-    EmbeddingServiceError,
     get_embedder,
 )
 from app.rag.evaluator import (
@@ -78,28 +77,17 @@ def search_knowledge_base(
     embedder: EmbeddingProvider | None = Depends(_optional_embedder),
 ) -> SearchResponse:
     """Search across user-permitted indexed chunks using hybrid, vector, or keyword mode."""
-    try:
-        matches = advanced_search(
-            db=db,
-            current_user=current_user,
-            query=payload.query,
-            top_k=payload.top_k,
-            document_ids=payload.document_ids,
-            min_score=payload.min_score,
-            search_mode=payload.search_mode,
-            use_reranking=payload.use_reranking,
-            embedder=embedder,
-        )
-    except EmbeddingConfigurationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    except EmbeddingServiceError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
+    matches = advanced_search(
+        db=db,
+        current_user=current_user,
+        query=payload.query,
+        top_k=payload.top_k,
+        document_ids=payload.document_ids,
+        min_score=payload.min_score,
+        search_mode=payload.search_mode,
+        use_reranking=payload.use_reranking,
+        embedder=embedder,
+    )
 
     return SearchResponse(
         query=payload.query,
@@ -156,26 +144,15 @@ def evaluate_rag_retrieval(
             detail="At least 1 indexed document is required to run retrieval evaluation.",
         )
 
-    try:
-        summary = evaluate_retrieval(
-            db=db,
-            current_user=current_user,
-            cases=eval_cases,
-            top_k=payload.top_k,
-            search_mode=payload.search_mode,
-            use_reranking=payload.use_reranking,
-            embedder=embedder,
-        )
-    except EmbeddingConfigurationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    except EmbeddingServiceError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
+    summary = evaluate_retrieval(
+        db=db,
+        current_user=current_user,
+        cases=eval_cases,
+        top_k=payload.top_k,
+        search_mode=payload.search_mode,
+        use_reranking=payload.use_reranking,
+        embedder=embedder,
+    )
 
     return EvaluationResponse(
         search_mode=summary.search_mode,

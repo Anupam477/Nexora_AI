@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -27,7 +27,8 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/ui/state-views";
-import { ApiError, fetchAnalyticsOverview } from "@/lib/api";
+import { useAsyncData } from "@/hooks/use-async-data";
+import { fetchAnalyticsOverview } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { AnalyticsOverview, DailyUsagePoint } from "@/types/analytics";
 
@@ -36,54 +37,17 @@ import type { AnalyticsOverview, DailyUsagePoint } from "@/types/analytics";
  */
 export function AnalyticsView() {
   const [days, setDays] = useState<7 | 14 | 30>(14);
-  const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [selectedDay, setSelectedDay] = useState<DailyUsagePoint | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const loadAnalytics = useCallback(async (period: number, isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    try {
-      const res = await fetchAnalyticsOverview(period);
-      setData(res);
-      setSelectedDay(res.daily_usage[res.daily_usage.length - 1] ?? null);
-      setError(null);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to load analytics."
-      );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const fetcher = useCallback(() => fetchAnalyticsOverview(days), [days]);
+  const handleSuccess = useCallback((res: AnalyticsOverview) => {
+    setSelectedDay(res.daily_usage[res.daily_usage.length - 1] ?? null);
   }, []);
-
-  useEffect(() => {
-    let active = true;
-    async function init() {
-      try {
-        const res = await fetchAnalyticsOverview(days);
-        if (active) {
-          setData(res);
-          setSelectedDay(res.daily_usage[res.daily_usage.length - 1] ?? null);
-          setError(null);
-        }
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError ? err.message : "Failed to load analytics."
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void init();
-    return () => {
-      active = false;
-    };
-  }, [days]);
+  const { data, loading, refreshing, error, reload, retry } =
+    useAsyncData<AnalyticsOverview>(fetcher, {
+      fallbackError: "Failed to load analytics.",
+      onSuccess: handleSuccess,
+    });
 
   if (loading) {
     return <LoadingState label="Calculating usage & AI performance metrics..." rows={4} />;
@@ -94,10 +58,7 @@ export function AnalyticsView() {
       <ErrorState
         title="Unable to Load Analytics"
         message={error ?? "Unknown analytics error."}
-        onRetry={() => {
-          setLoading(true);
-          void loadAnalytics(days, false);
-        }}
+        onRetry={retry}
       />
     );
   }
@@ -149,7 +110,7 @@ export function AnalyticsView() {
               size="sm"
               variant="secondary"
               isLoading={refreshing}
-              onClick={() => void loadAnalytics(days, true)}
+              onClick={() => void reload(true)}
             >
               <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
               Refresh

@@ -3,13 +3,17 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, LogIn } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
+import { AuthMiniOrb, type CompanionMood } from "@/components/auth/auth-companion-orb";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
+import { AlertBanner } from "@/components/ui/alert-banner";
 import { FormField, Input } from "@/components/ui/input";
-import { ApiError } from "@/lib/api";
+import { PasswordInput } from "@/components/ui/password-input";
+import { getErrorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 function getSafeNextPath(rawNext: string | null): string {
   if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
@@ -18,7 +22,7 @@ function getSafeNextPath(rawNext: string | null): string {
   return rawNext;
 }
 
-function LoginForm() {
+function LoginWorkspace() {
   const { login, isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -26,7 +30,10 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<"email" | "password" | null>(
+    null
+  );
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +42,23 @@ function LoginForm() {
       router.replace(nextPath);
     }
   }, [authLoading, isAuthenticated, nextPath, router]);
+
+  const companionMood: CompanionMood = submitting
+    ? "loading"
+    : error
+      ? "error"
+      : focusedField === "password"
+        ? passwordVisible
+          ? "peek"
+          : "secret"
+        : focusedField === "email"
+          ? "typing"
+          : "idle";
+
+  const lookX =
+    focusedField === "email"
+      ? Math.min(1, email.length / 18) * 1.4 - 0.6
+      : 0;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -51,101 +75,109 @@ function LoginForm() {
       await login({ email: trimmedEmail, password });
       router.replace(nextPath);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Login failed. Ensure backend server is running.");
-      }
+      setError(
+        getErrorMessage(err, "Login failed. Ensure backend server is running.")
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {error ? (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-[var(--danger-fg)]/30 bg-[var(--danger-bg)] p-3.5 text-xs font-medium text-[var(--danger-fg)]"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      ) : null}
+    <AuthShell
+      badge="SECURE ACCESS"
+      title="Welcome back"
+      subtitle="Sign in to access your documents, vector search, and AI Chat."
+      companionMood={companionMood}
+      lookX={lookX}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error ? <AlertBanner message={error} /> : null}
 
-      <FormField id="login-email" label="Work Email">
-        <Input
-          id="login-email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="anupam@nexora.ai"
-          required
-        />
-      </FormField>
-
-      <FormField id="login-password" label="Password">
-        <div className="relative">
+        <FormField id="login-email" label="Your email">
           <Input
-            id="login-password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            className="pr-10"
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onFocus={() => setFocusedField("email")}
+            onBlur={() => setFocusedField(null)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="anupam@nexora.ai"
+            className="h-11 rounded-xl bg-[var(--card)]"
             required
           />
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-          >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-      </FormField>
+        </FormField>
 
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        isLoading={submitting}
-        className="w-full"
-      >
-        <LogIn className="h-4 w-4" />
-        {submitting ? "Signing in..." : "Sign In to Workspace"}
-      </Button>
+        <FormField id="login-password" label="Password">
+          <PasswordInput
+            id="login-password"
+            autoComplete="current-password"
+            value={password}
+            onFocus={() => setFocusedField("password")}
+            onBlur={() => setFocusedField(null)}
+            onVisibilityChange={setPasswordVisible}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="••••••••••"
+            className="h-11 rounded-xl bg-[var(--card)]"
+            required
+          />
+        </FormField>
 
-      <p className="pt-2 text-center text-sm text-[var(--muted-foreground)]">
-        Need a new account?{" "}
-        <Link
-          href="/signup"
-          className="font-semibold text-[var(--primary-deep)] hover:underline"
+        <motion.button
+          type="submit"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.985 }}
+          disabled={submitting}
+          className={cn(
+            "mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition-all cursor-pointer",
+            "bg-slate-900 text-white hover:bg-slate-800 dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]",
+            "disabled:cursor-not-allowed disabled:opacity-70"
+          )}
         >
-          Create an account
-        </Link>
-      </p>
-    </form>
+          {submitting ? (
+            <>
+              <AuthMiniOrb />
+              <span>Logging in...</span>
+            </>
+          ) : (
+            <>
+              <span>Log in</span>
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </motion.button>
+
+        <p className="pt-2 text-center text-sm text-[var(--muted-foreground)]">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/signup"
+            className="font-semibold text-[var(--primary-deep)] hover:underline"
+          >
+            Sign up
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 }
 
 export default function LoginPage() {
   return (
-    <AuthShell
-      badge="SECURE LOGIN"
-      title="Welcome Back"
-      subtitle="Sign in to your Nexora AI workspace."
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-background p-6">
+          <div className="h-72 w-full max-w-md animate-pulse rounded-3xl bg-[var(--surface)]" />
+        </div>
+      }
     >
-      <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-[var(--surface)]" />}>
-        <LoginForm />
-      </Suspense>
-    </AuthShell>
+      <LoginWorkspace />
+    </Suspense>
   );
 }

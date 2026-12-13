@@ -4,10 +4,11 @@ import time
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.document import Document, DocumentChunk, DocumentPermission
+from app.core.permissions import indexed_document_filters
+from app.models.document import Document, DocumentChunk
 from app.models.user import User
 from app.rag.advanced import advanced_search, tokenize_meaningful
 from app.rag.embeddings import EmbeddingProvider
@@ -59,20 +60,10 @@ def build_auto_evaluation_cases(
     max_cases: int = 5,
 ) -> list[EvalCaseInput]:
     """Build representative benchmark queries directly from the user's indexed chunks."""
-    shared_doc_ids = select(DocumentPermission.document_id).where(
-        DocumentPermission.user_id == current_user.id
-    )
     rows = db.execute(
         select(DocumentChunk, Document)
         .join(Document, DocumentChunk.document_id == Document.id)
-        .where(
-            or_(
-                Document.owner_id == current_user.id,
-                Document.id.in_(shared_doc_ids),
-            ),
-            Document.status == "ready",
-            Document.rag_status == "indexed",
-        )
+        .where(*indexed_document_filters(current_user.id))
         .order_by(Document.created_at.desc(), DocumentChunk.chunk_index.asc())
         .limit(max_cases * 2)
     ).all()

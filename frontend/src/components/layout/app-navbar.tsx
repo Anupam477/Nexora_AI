@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { getNavItemByPath, NAV_ITEMS } from "@/lib/navigation";
+import { getNavItemByPath, getVisibleNavItems } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 interface AppNavbarProps {
@@ -52,8 +52,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const filteredItems = NAV_ITEMS.filter((item) => {
-    if (item.adminOnly && user?.role !== "admin") return false;
+  const filteredItems = getVisibleNavItems(user?.role).filter((item) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (

@@ -44,12 +44,6 @@ export function LandingNavbar() {
 
         <div className="hidden items-center gap-2.5 md:flex">
           <ThemeToggle />
-          <Link
-            href="/status"
-            className="hidden rounded-full px-3 py-1.5 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface)]/70 hover:text-[var(--foreground)] lg:inline-flex"
-          >
-            Status
-          </Link>
           {isAuthenticated ? (
             <Link
               href="/dashboard"
@@ -109,13 +103,6 @@ export function LandingNavbar() {
               </a>
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-              <Link
-                href="/status"
-                onClick={() => setMobileOpen(false)}
-                className={buttonVariants({ variant: "outline", size: "md" })}
-              >
-                System Status
-              </Link>
               {isAuthenticated ? (
                 <Link
                   href="/dashboard"

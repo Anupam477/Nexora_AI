@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -10,9 +10,8 @@ from app.api.v1.rag import _optional_embedder
 from app.core.database import get_db
 from app.models.user import User
 from app.rag.advanced import GeminiQueryRewriter, QueryRewriterProvider
-from app.rag.embeddings import EmbeddingConfigurationError, EmbeddingProvider, EmbeddingServiceError
+from app.rag.embeddings import EmbeddingConfigurationError, EmbeddingProvider
 from app.rag.generator import (
-    AnswerGenerationError,
     AnswerGeneratorProvider,
     get_answer_generator,
 )
@@ -59,27 +58,16 @@ def ask_rag_question(
     rewriter: QueryRewriterProvider = Depends(_get_rewriter),
 ) -> AskQuestionResponse:
     """Ask a question across permitted indexed documents and return cited response."""
-    try:
-        return ask_question(
-            db=db,
-            current_user=current_user,
-            question=payload.question,
-            conversation_id=payload.conversation_id,
-            document_ids=payload.document_ids,
-            embedder=embedder,
-            generator=generator,
-            rewriter=rewriter,
-        )
-    except EmbeddingConfigurationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    except (EmbeddingServiceError, AnswerGenerationError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
+    return ask_question(
+        db=db,
+        current_user=current_user,
+        question=payload.question,
+        conversation_id=payload.conversation_id,
+        document_ids=payload.document_ids,
+        embedder=embedder,
+        generator=generator,
+        rewriter=rewriter,
+    )
 
 
 @router.get("/conversations", response_model=list[ConversationSummaryResponse])

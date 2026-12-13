@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal
+from app.core.permissions import get_active_user_by_email, upsert_document_permission
 from app.models.document import Document, DocumentPage, DocumentPermission
 from app.models.user import User
 from app.rag.extractors import (
@@ -30,6 +31,29 @@ from app.services.storage_service import (
     read_document_bytes,
     save_document_bytes,
 )
+
+
+def _mark_document_failed(
+    db: Session, document_id: uuid.UUID, message: str
+) -> None:
+    db.rollback()
+    failed_doc = db.execute(
+        select(Document).where(Document.id == document_id)
+    ).scalar_one_or_none()
+    if failed_doc:
+        failed_doc.status = "failed"
+        failed_doc.error_message = message
+        db.commit()
+
+
+def _to_status_response(doc: Document) -> DocumentStatusResponse:
+    return DocumentStatusResponse(
+        id=doc.id,
+        status=doc.status,
+        total_pages=doc.total_pages,
+        error_message=doc.error_message,
+        updated_at=doc.updated_at,
+    )
 
 
 def _get_accessible_document(
@@ -206,23 +230,13 @@ def run_document_extraction(
             # Automatically chunk and embed into Gemini pgvector store after extraction
             index_document_chunks(db=db, document_id=doc.id)
         except DocumentExtractionError as exc:
-            db.rollback()
-            failed_doc = db.execute(
-                select(Document).where(Document.id == document_id)
-            ).scalar_one_or_none()
-            if failed_doc:
-                failed_doc.status = "failed"
-                failed_doc.error_message = str(exc)
-                db.commit()
+            _mark_document_failed(db, document_id, str(exc))
         except Exception as exc:
-            db.rollback()
-            failed_doc = db.execute(
-                select(Document).where(Document.id == document_id)
-            ).scalar_one_or_none()
-            if failed_doc:
-                failed_doc.status = "failed"
-                failed_doc.error_message = f"Unexpected processing error ({exc.__class__.__name__})."
-                db.commit()
+            _mark_document_failed(
+                db,
+                document_id,
+                f"Unexpected processing error ({exc.__class__.__name__}).",
+            )
 
 
 def list_accessible_documents(
@@ -327,13 +341,7 @@ def get_document_status(
 ) -> DocumentStatusResponse:
     """Return lightweight extraction status for polling."""
     doc, _, _ = _get_accessible_document(db, document_id, current_user)
-    return DocumentStatusResponse(
-        id=doc.id,
-        status=doc.status,
-        total_pages=doc.total_pages,
-        error_message=doc.error_message,
-        updated_at=doc.updated_at,
-    )
+    return _to_status_response(doc)
 
 
 def mark_document_for_reprocess(
@@ -349,13 +357,7 @@ def mark_document_for_reprocess(
     doc.error_message = None
     db.commit()
     db.refresh(doc)
-    return DocumentStatusResponse(
-        id=doc.id,
-        status=doc.status,
-        total_pages=doc.total_pages,
-        error_message=doc.error_message,
-        updated_at=doc.updated_at,
-    )
+    return _to_status_response(doc)
 
 
 def delete_user_document(
@@ -424,42 +426,15 @@ def grant_document_permission(
     doc, _, _ = _get_accessible_document(
         db, document_id, current_user, require_owner=True
     )
-    normalized_email = email.strip().lower()
-
-    target_user = db.execute(
-        select(User).where(User.email == normalized_email)
-    ).scalar_one_or_none()
-    if target_user is None or not target_user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No active user account found for that email address.",
-        )
-
-    if target_user.id == current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You already own this document — separate permission is not required.",
-        )
-
-    existing = db.execute(
-        select(DocumentPermission).where(
-            DocumentPermission.document_id == document_id,
-            DocumentPermission.user_id == target_user.id,
-        )
-    ).scalar_one_or_none()
-
-    if existing is not None:
-        existing.access_level = access_level
-        existing.granted_by = current_user.id
-        perm = existing
-    else:
-        perm = DocumentPermission(
-            document_id=document_id,
-            user_id=target_user.id,
-            access_level=access_level,
-            granted_by=current_user.id,
-        )
-        db.add(perm)
+    target_user = get_active_user_by_email(db, email)
+    perm = upsert_document_permission(
+        db,
+        document=doc,
+        target_user=target_user,
+        access_level=access_level,
+        granted_by=current_user.id,
+        owner_error_detail="You already own this document — separate permission is not required.",
+    )
 
     log_activity(
         db=db,

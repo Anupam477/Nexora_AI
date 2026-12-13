@@ -2,11 +2,12 @@
 
 import uuid
 
-from sqlalchemy import desc, or_, select
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
+from app.core.permissions import accessible_document_filter
 from app.models.activity import ActivityLog
-from app.models.document import Document, DocumentPermission
+from app.models.document import Document
 from app.models.user import User
 from app.schemas.dashboard import (
     ActivityItem,
@@ -43,17 +44,9 @@ def log_activity(
 
 def get_dashboard_summary(db: Session, current_user: User) -> DashboardSummaryResponse:
     """Aggregate real document counts and recent activity strictly for current_user."""
-    shared_doc_ids = select(DocumentPermission.document_id).where(
-        DocumentPermission.user_id == current_user.id
-    )
     accessible_docs = db.execute(
         select(Document)
-        .where(
-            or_(
-                Document.owner_id == current_user.id,
-                Document.id.in_(shared_doc_ids),
-            )
-        )
+        .where(accessible_document_filter(current_user.id))
         .order_by(desc(Document.created_at))
     ).scalars().all()
 

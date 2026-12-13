@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -23,63 +23,31 @@ import {
   ErrorState,
   LoadingState,
 } from "@/components/ui/state-views";
+import { useAsyncData } from "@/hooks/use-async-data";
 import {
-  ApiError,
   deleteConversation,
   fetchConversations,
   renameConversation,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import { formatRelativeTime } from "@/lib/formatters";
 import type { ConversationSummary } from "@/types/chat";
 
 /** Dedicated searchable Chat History manager page */
 export function HistoryView() {
   const router = useRouter();
-  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const fetcher = useCallback(() => fetchConversations(), []);
+  const { data, setData, loading, error, setError, reload } =
+    useAsyncData<ConversationSummary[]>(fetcher, {
+      fallbackError: "Failed to load chat history.",
+    });
+  const conversations = data ?? [];
   const [search, setSearch] = useState("");
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  const loadHistory = useCallback(async () => {
-    try {
-      const list = await fetchConversations();
-      setConversations(list);
-      setError(null);
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to load chat history."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    async function init() {
-      try {
-        const list = await fetchConversations();
-        if (active) setConversations(list);
-      } catch (err) {
-        if (active) {
-          setError(
-            err instanceof ApiError ? err.message : "Failed to load chat history."
-          );
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void init();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const handleSaveRename = async (id: string) => {
     const cleaned = renameText.trim();
@@ -89,8 +57,8 @@ export function HistoryView() {
     }
     try {
       const updated = await renameConversation(id, cleaned);
-      setConversations((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, title: updated.title } : c))
+      setData((prev) =>
+        (prev ?? []).map((c) => (c.id === id ? { ...c, title: updated.title } : c))
       );
     } finally {
       setRenamingId(null);
@@ -102,12 +70,10 @@ export function HistoryView() {
     setDeleting(true);
     try {
       await deleteConversation(deleteTarget.id);
-      setConversations((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      setData((prev) => (prev ?? []).filter((c) => c.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Failed to delete conversation."
-      );
+      setError(getErrorMessage(err, "Failed to delete conversation."));
     } finally {
       setDeleting(false);
     }
@@ -158,7 +124,7 @@ export function HistoryView() {
           {loading ? (
             <LoadingState rows={3} />
           ) : error ? (
-            <ErrorState message={error} onRetry={() => void loadHistory()} />
+            <ErrorState message={error} onRetry={() => void reload(false)} />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={History}

@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorState, LoadingState } from "@/components/ui/state-views";
-import { ApiError, fetchDocumentDetail } from "@/lib/api";
+import { fetchDocumentDetail } from "@/lib/api";
+import { getErrorMessage } from "@/lib/errors";
 import type { DocumentDetail } from "@/types/document";
 
 interface DocumentPreviewDialogProps {
@@ -36,11 +37,7 @@ export function DocumentPreviewDialog({
         if (active) setDetail(res);
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Failed to load extracted content."
-          );
+          setError(getErrorMessage(err, "Failed to load extracted content."));
         }
       } finally {
         if (active) setLoading(false);
