@@ -8,10 +8,12 @@ from app.models.document import (
     DocumentPage,
     DocumentPermission,
 )
+from app.models.otp import EmailOtpChallenge
 from app.models.user import User
 
 __all__ = [
     "User",
+    "EmailOtpChallenge",
     "Document",
     "DocumentPage",
     "DocumentChunk",

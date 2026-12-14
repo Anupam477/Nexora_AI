@@ -61,7 +61,7 @@ export function AuthShell({
 
         {/* Main Split Editorial Workspace */}
         <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 pb-8 pt-2 sm:px-6 lg:px-8">
-          <div className="grid w-full items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="grid w-full grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
             {/* Left Showcase Card: Luminous Nexora Aurora + Floating RAG Bento Preview */}
             <motion.aside
               initial={{ opacity: 0, x: -18 }}
@@ -223,7 +223,7 @@ export function AuthShell({
                         Document-Level RBAC
                       </p>
                       <p className="font-mono text-[10px] text-[var(--muted-foreground)]">
-                        Argon2id · HttpOnly JWT
+                        Email OTP · HttpOnly JWT
                       </p>
                     </div>
                   </motion.div>
@@ -246,7 +246,7 @@ export function AuthShell({
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: "easeOut" }}
-              className="flex flex-col justify-center px-2 py-4 sm:px-6 lg:col-span-6 lg:px-10"
+              className="flex min-w-0 flex-col justify-center px-2 py-4 sm:px-6 lg:col-span-6 lg:px-10"
             >
               <div className="mx-auto w-full max-w-[390px] space-y-6">
                 {/* Companion Header */}

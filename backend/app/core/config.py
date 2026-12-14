@@ -27,6 +27,26 @@ class Settings(BaseSettings):
     AUTH_COOKIE_NAME: str = "nexora_access_token"
     AUTH_COOKIE_SECURE: bool = False
 
+    # Passwordless Email OTP & Rate Limiting settings
+    OTP_LENGTH: int = 6
+    OTP_EXPIRE_SECONDS: int = 300  # 5 minutes
+    OTP_RESEND_COOLDOWN_SECONDS: int = 30
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_RATE_LIMIT_WINDOW_SECONDS: int = 900  # 15 minutes
+    OTP_MAX_REQUESTS_PER_WINDOW: int = 5
+    OTP_HASH_PEPPER: str = ""
+    OTP_DEV_FALLBACK_EXPOSE: bool = True
+
+    # SMTP Email Delivery settings (optional in dev; required for real email delivery)
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = "no-reply@nexora.ai"
+    SMTP_FROM_NAME: str = "Nexora AI"
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+
     # Document Upload & Storage settings
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = 20
@@ -57,6 +77,21 @@ class Settings(BaseSettings):
         """Convert MAX_UPLOAD_SIZE_MB into bytes for upload validation."""
         return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
+    @property
+    def smtp_configured(self) -> bool:
+        """Return True when real SMTP credentials are configured."""
+        return bool(self.SMTP_HOST.strip() and self.SMTP_FROM_EMAIL.strip())
+
+    @property
+    def allow_dev_otp_preview(self) -> bool:
+        """Never expose dev OTP outside non-production local fallback mode."""
+        return (
+            self.ENVIRONMENT.strip().lower() != "production"
+            and self.DEBUG
+            and not self.smtp_configured
+            and self.OTP_DEV_FALLBACK_EXPOSE
+        )
+
     def validate_runtime_security(self) -> list[str]:
         """Detect insecure defaults in production environments."""
         warnings: list[str] = []
@@ -71,6 +106,8 @@ class Settings(BaseSettings):
                 warnings.append("AUTH_COOKIE_SECURE=false; set true for HTTPS production.")
             if "*" in self.cors_origin_list:
                 warnings.append("Avoid wildcard '*' in CORS_ORIGINS.")
+            if not self.smtp_configured:
+                warnings.append("SMTP_HOST is not configured; real OTP emails cannot be delivered.")
         return warnings
 
 

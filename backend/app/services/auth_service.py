@@ -10,28 +10,24 @@ from app.schemas.auth import RegisterRequest
 from app.services.dashboard_service import log_activity
 
 
-def register_user(db: Session, payload: RegisterRequest) -> User:
-    """Create a new user account after validating email uniqueness."""
-    normalized_email = payload.email.strip().lower()
-
-    existing = db.execute(
-        select(User).where(User.email == normalized_email)
-    ).scalar_one_or_none()
-    if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this email is already registered.",
-        )
-
-    # First registered user becomes Admin automatically; all others default to "member".
+def create_user_record(
+    db: Session,
+    full_name: str,
+    normalized_email: str,
+    password_hash: str | None,
+    email_verified: bool = True,
+    commit: bool = True,
+) -> User:
+    """Shared user creation helper assigning admin role to the first account."""
     total_users = db.execute(select(func.count(User.id))).scalar_one()
     assigned_role = "admin" if total_users == 0 else "member"
 
     user = User(
-        full_name=payload.full_name,
+        full_name=full_name.strip(),
         email=normalized_email,
-        password_hash=hash_password(payload.password),
+        password_hash=password_hash,
         role=assigned_role,
+        email_verified=email_verified,
         is_active=True,
     )
     db.add(user)
@@ -45,19 +41,55 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
         resource_id=str(user.id),
         commit=False,
     )
-    db.commit()
-    db.refresh(user)
+    if commit:
+        db.commit()
+        db.refresh(user)
     return user
 
 
+def register_user(db: Session, payload: RegisterRequest) -> User:
+    """Create a new user account after validating email uniqueness."""
+    normalized_email = payload.email.strip().lower()
+
+    existing = db.execute(
+        select(User).where(User.email == normalized_email)
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email is already registered.",
+        )
+
+    return create_user_record(
+        db=db,
+        full_name=payload.full_name,
+        normalized_email=normalized_email,
+        password_hash=hash_password(payload.password),
+        email_verified=True,
+        commit=True,
+    )
+
+
 def authenticate_user(db: Session, email: str, password: str) -> User:
-    """Verify email and password; raise 401/403 on invalid or disabled accounts."""
+    """Verify email and password; raise 401/403 on invalid, passwordless, or disabled accounts."""
     normalized_email = email.strip().lower()
     user = db.execute(
         select(User).where(User.email == normalized_email)
     ).scalar_one_or_none()
 
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+
+    if not user.password_hash:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This account uses passwordless Email OTP authentication.",
+        )
+
+    if not verify_password(password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",

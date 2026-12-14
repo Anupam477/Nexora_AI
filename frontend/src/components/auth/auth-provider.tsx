@@ -14,8 +14,14 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  verifyEmailOtp,
 } from "@/lib/api";
-import type { LoginPayload, RegisterPayload, User } from "@/types/auth";
+import type {
+  LoginPayload,
+  OtpVerifyPayload,
+  RegisterPayload,
+  User,
+} from "@/types/auth";
 
 interface AuthContextValue {
   user: User | null;
@@ -23,6 +29,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
+  verifyOtpSession: (payload: OtpVerifyPayload) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -79,6 +86,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
+  const verifyOtpSession = useCallback(
+    async (payload: OtpVerifyPayload): Promise<User> => {
+      const res = await verifyEmailOtp(payload);
+      setUser(res.user);
+      return res.user;
+    },
+    []
+  );
+
   const logout = useCallback(async () => {
     try {
       await logoutUser();
@@ -95,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(user),
         login,
         register,
+        verifyOtpSession,
         logout,
         refreshUser,
       }}

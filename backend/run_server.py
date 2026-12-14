@@ -1,6 +1,7 @@
 """Dual-stack IPv4 + IPv6 Uvicorn server launcher for fast Windows localhost performance."""
 
 import socket
+import sys
 
 import uvicorn
 
@@ -10,9 +11,12 @@ def _bind_socket(
     host: str,
     port: int,
 ) -> socket.socket | None:
-    """Create and bind a listener socket; returns None if family is unavailable."""
+    """Create and bind an exclusive listener socket; returns None if family is unavailable."""
     sock = socket.socket(family, socket.SOCK_STREAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    if sys.platform == "win32" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    elif sys.platform != "win32":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     if family == socket.AF_INET6 and hasattr(socket, "IPV6_V6ONLY"):
         sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
     try:

@@ -1,5 +1,8 @@
-"""Argon2 password hashing and JWT access token utilities."""
+"""Argon2 hashing, cryptographic OTP HMAC digests, and JWT access token utilities."""
 
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -21,6 +24,31 @@ def hash_password(plain_password: str) -> str:
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain-text password against its stored Argon2id hash."""
     return password_hasher.verify(plain_password, hashed_password)
+
+
+def generate_otp_code(length: int = 6) -> str:
+    """Generate a CSPRNG zero-padded numeric verification code."""
+    bound = 10**length
+    return f"{secrets.randbelow(bound):0{length}d}"
+
+
+def hash_otp_code(email: str, purpose: str, otp_code: str) -> str:
+    """Compute a keyed HMAC-SHA256 digest so plaintext OTPs are never stored."""
+    settings = get_settings()
+    secret = (settings.OTP_HASH_PEPPER or settings.JWT_SECRET_KEY).encode("utf-8")
+    message = f"{purpose}:{email.strip().lower()}:{otp_code.strip()}".encode("utf-8")
+    return hmac.new(secret, message, hashlib.sha256).hexdigest()
+
+
+def verify_otp_digest(
+    email: str,
+    purpose: str,
+    otp_code: str,
+    expected_digest: str,
+) -> bool:
+    """Verify an incoming OTP code in constant time to prevent timing side-channels."""
+    candidate = hash_otp_code(email=email, purpose=purpose, otp_code=otp_code)
+    return hmac.compare_digest(candidate, expected_digest)
 
 
 def create_access_token(
@@ -61,6 +89,9 @@ __all__ = [
     "InvalidTokenError",
     "hash_password",
     "verify_password",
+    "generate_otp_code",
+    "hash_otp_code",
+    "verify_otp_digest",
     "create_access_token",
     "decode_access_token",
 ]

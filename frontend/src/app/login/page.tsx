@@ -4,16 +4,18 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 
 import { AuthMiniOrb, type CompanionMood } from "@/components/auth/auth-companion-orb";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { OtpVerificationStep } from "@/components/auth/otp-verification-step";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { FormField, Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
+import { requestEmailOtp } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
+import type { OtpRequestResponse } from "@/types/auth";
 
 function getSafeNextPath(rawNext: string | null): string {
   if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
@@ -23,18 +25,19 @@ function getSafeNextPath(rawNext: string | null): string {
 }
 
 function LoginWorkspace() {
-  const { login, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { verifyOtpSession, isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = getSafeNextPath(searchParams.get("next"));
 
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [focusedField, setFocusedField] = useState<"email" | "password" | null>(
-    null
-  );
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [challenge, setChallenge] = useState<OtpRequestResponse | null>(null);
+  const [challengeNonce, setChallengeNonce] = useState(0);
+  const [otp, setOtp] = useState("");
+  const [focusedEmail, setFocusedEmail] = useState(false);
+  const [focusedOtpIdx, setFocusedOtpIdx] = useState<number | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,127 +46,185 @@ function LoginWorkspace() {
     }
   }, [authLoading, isAuthenticated, nextPath, router]);
 
-  const companionMood: CompanionMood = submitting
-    ? "loading"
-    : error
-      ? "error"
-      : focusedField === "password"
-        ? passwordVisible
-          ? "peek"
-          : "secret"
-        : focusedField === "email"
+  const companionMood: CompanionMood =
+    requesting || verifying
+      ? "loading"
+      : error
+        ? "error"
+        : focusedEmail || focusedOtpIdx !== null
           ? "typing"
           : "idle";
 
   const lookX =
-    focusedField === "email"
-      ? Math.min(1, email.length / 18) * 1.4 - 0.6
-      : 0;
+    focusedOtpIdx !== null
+      ? (focusedOtpIdx / 5) * 1.4 - 0.7
+      : focusedEmail
+        ? Math.min(1, email.length / 18) * 1.4 - 0.6
+        : 0;
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const handleRequestOtp = async (isResend = false) => {
     setError(null);
-
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
-      setError("Please enter both email and password.");
+    if (!trimmedEmail || !trimmedEmail.includes("@")) {
+      setError("Please enter a valid email address.");
       return;
     }
 
-    setSubmitting(true);
+    setRequesting(true);
     try {
-      await login({ email: trimmedEmail, password });
-      router.replace(nextPath);
+      const response = await requestEmailOtp({
+        purpose: "login",
+        email: trimmedEmail,
+      });
+      setChallenge(response);
+      setChallengeNonce((n) => n + 1);
+      if (isResend) {
+        setOtp("");
+      }
     } catch (err) {
       setError(
-        getErrorMessage(err, "Login failed. Ensure backend server is running.")
+        getErrorMessage(
+          err,
+          "Unable to send verification code. Ensure backend server is running."
+        )
       );
     } finally {
-      setSubmitting(false);
+      setRequesting(false);
     }
   };
 
+  const handleVerifyOtp = async (codeOverride?: string) => {
+    if (!challenge) return;
+    setError(null);
+
+    const code = (codeOverride ?? otp).replace(/\D/g, "");
+    if (code.length !== 6) {
+      setError("Please enter the complete 6-digit verification code.");
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      await verifyOtpSession({
+        purpose: "login",
+        email: challenge.email,
+        otp: code,
+      });
+      router.replace(nextPath);
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Invalid or expired verification code.")
+      );
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const isVerifyStage = challenge !== null;
+
   return (
     <AuthShell
-      badge="SECURE ACCESS"
-      title="Welcome back"
-      subtitle="Sign in to access your documents, vector search, and AI Chat."
+      badge={isVerifyStage ? "EMAIL VERIFICATION" : "PASSWORDLESS ACCESS"}
+      title={isVerifyStage ? "Check your inbox" : "Welcome back"}
+      subtitle={
+        isVerifyStage
+          ? "Enter the 6-digit one-time code to sign in securely without a password."
+          : "Enter your work email to receive a 6-digit verification code."
+      }
       companionMood={companionMood}
       lookX={lookX}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error ? <AlertBanner message={error} /> : null}
-
-        <FormField id="login-email" label="Your email">
-          <Input
-            id="login-email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onFocus={() => setFocusedField("email")}
-            onBlur={() => setFocusedField(null)}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder="anupam@nexora.ai"
-            className="h-11 rounded-xl bg-[var(--card)]"
-            required
-          />
-        </FormField>
-
-        <FormField id="login-password" label="Password">
-          <PasswordInput
-            id="login-password"
-            autoComplete="current-password"
-            value={password}
-            onFocus={() => setFocusedField("password")}
-            onBlur={() => setFocusedField(null)}
-            onVisibilityChange={setPasswordVisible}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            placeholder="••••••••••"
-            className="h-11 rounded-xl bg-[var(--card)]"
-            required
-          />
-        </FormField>
-
-        <motion.button
-          type="submit"
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.985 }}
-          disabled={submitting}
-          className={cn(
-            "mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition-all cursor-pointer",
-            "bg-slate-900 text-white hover:bg-slate-800 dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]",
-            "disabled:cursor-not-allowed disabled:opacity-70"
-          )}
+      {isVerifyStage ? (
+        <OtpVerificationStep
+          key={challengeNonce}
+          challenge={challenge}
+          otp={otp}
+          onOtpChange={(code) => {
+            setOtp(code);
+            if (error) setError(null);
+          }}
+          onSubmit={handleVerifyOtp}
+          onResend={() => handleRequestOtp(true)}
+          onChangeEmail={() => {
+            setChallenge(null);
+            setOtp("");
+            setError(null);
+          }}
+          onFocusDigitChange={setFocusedOtpIdx}
+          submitting={verifying}
+          resending={requesting}
+          error={error}
+          submitLabel="Verify & Sign In"
+          submittingLabel="Verifying code..."
+        />
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleRequestOtp(false);
+          }}
+          className="space-y-4"
         >
-          {submitting ? (
-            <>
-              <AuthMiniOrb />
-              <span>Logging in...</span>
-            </>
-          ) : (
-            <>
-              <span>Log in</span>
-              <ArrowRight className="h-4 w-4" />
-            </>
-          )}
-        </motion.button>
+          {error ? <AlertBanner message={error} /> : null}
 
-        <p className="pt-2 text-center text-sm text-[var(--muted-foreground)]">
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/signup"
-            className="font-semibold text-[var(--primary-deep)] hover:underline"
+          <FormField id="login-email" label="Work or personal email">
+            <Input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onFocus={() => setFocusedEmail(true)}
+              onBlur={() => setFocusedEmail(false)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="anupam@nexora.ai"
+              className="h-11 rounded-xl bg-[var(--card)]"
+              required
+            />
+          </FormField>
+
+          <motion.button
+            type="submit"
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.985 }}
+            disabled={requesting}
+            className={cn(
+              "mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition-all cursor-pointer",
+              "bg-slate-900 text-white hover:bg-slate-800 dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]",
+              "disabled:cursor-not-allowed disabled:opacity-70"
+            )}
           >
-            Sign up
-          </Link>
-        </p>
-      </form>
+            {requesting ? (
+              <>
+                <AuthMiniOrb />
+                <span>Sending 6-digit code...</span>
+              </>
+            ) : (
+              <>
+                <Mail className="h-4 w-4" />
+                <span>Send verification code</span>
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </motion.button>
+
+          <p className="rounded-xl border border-[var(--border)]/70 bg-[var(--surface)]/45 px-3 py-2 text-center text-[11px] text-[var(--muted-foreground)]">
+            Passwordless sign-in via single-use 6-digit email OTP
+          </p>
+
+          <p className="pt-1 text-center text-sm text-[var(--muted-foreground)]">
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/signup"
+              className="font-semibold text-[var(--primary-deep)] hover:underline"
+            >
+              Sign up
+            </Link>
+          </p>
+        </form>
+      )}
     </AuthShell>
   );
 }

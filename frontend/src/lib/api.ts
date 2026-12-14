@@ -8,6 +8,9 @@ import type { AnalyticsOverview } from "@/types/analytics";
 import type {
   AuthResponse,
   LoginPayload,
+  OtpRequestPayload,
+  OtpRequestResponse,
+  OtpVerifyPayload,
   RegisterPayload,
   User,
 } from "@/types/auth";
@@ -155,6 +158,16 @@ export function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
 
 export function loginUser(payload: LoginPayload): Promise<AuthResponse> {
   return mutateJson<AuthResponse>("POST", "/api/v1/auth/login", payload);
+}
+
+export function requestEmailOtp(
+  payload: OtpRequestPayload
+): Promise<OtpRequestResponse> {
+  return mutateJson<OtpRequestResponse>("POST", "/api/v1/auth/otp/request", payload);
+}
+
+export function verifyEmailOtp(payload: OtpVerifyPayload): Promise<AuthResponse> {
+  return mutateJson<AuthResponse>("POST", "/api/v1/auth/otp/verify", payload);
 }
 
 export function logoutUser(): Promise<{ message: string }> {

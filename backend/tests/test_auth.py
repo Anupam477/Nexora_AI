@@ -141,3 +141,151 @@ def test_login_me_and_logout_lifecycle(auth_client: TestClient) -> None:
     )
     assert me_bearer.status_code == 200
     assert me_bearer.json()["full_name"] == "Anupam Kumar"
+
+
+def test_passwordless_otp_signup_and_login_lifecycle(auth_client: TestClient) -> None:
+    """Full passwordless OTP signup, replay rejection, logout, and passwordless OTP login."""
+    req_signup = auth_client.post(
+        "/api/v1/auth/otp/request",
+        json={
+            "purpose": "signup",
+            "full_name": "Anupam OTP",
+            "email": "OTPUser@Nexora.ai",
+        },
+    )
+    assert req_signup.status_code == 200
+    signup_meta = req_signup.json()
+    assert signup_meta["delivery_mode"] == "dev_preview"
+    otp_code = signup_meta["dev_preview_otp"]
+    assert len(otp_code) == 6 and otp_code.isdigit()
+
+    # Verify completes registration, marks first user admin, and sets HttpOnly session
+    verify_signup = auth_client.post(
+        "/api/v1/auth/otp/verify",
+        json={
+            "purpose": "signup",
+            "email": "otpuser@nexora.ai",
+            "otp": otp_code,
+        },
+    )
+    assert verify_signup.status_code == 201
+    user_payload = verify_signup.json()["user"]
+    assert user_payload["email"] == "otpuser@nexora.ai"
+    assert user_payload["role"] == "admin"
+    assert user_payload["email_verified"] is True
+
+    # Replay attempt with already consumed OTP must fail
+    replay = auth_client.post(
+        "/api/v1/auth/otp/verify",
+        json={
+            "purpose": "signup",
+            "email": "otpuser@nexora.ai",
+            "otp": otp_code,
+        },
+    )
+    assert replay.status_code == 400
+
+    # Logout, then sign back in via passwordless Email OTP
+    auth_client.post("/api/v1/auth/logout")
+    assert auth_client.get("/api/v1/auth/me").status_code == 401
+
+    req_login = auth_client.post(
+        "/api/v1/auth/otp/request",
+        json={"purpose": "login", "email": "otpuser@nexora.ai"},
+    )
+    assert req_login.status_code == 200
+    login_otp = req_login.json()["dev_preview_otp"]
+
+    verify_login = auth_client.post(
+        "/api/v1/auth/otp/verify",
+        json={
+            "purpose": "login",
+            "email": "otpuser@nexora.ai",
+            "otp": login_otp,
+        },
+    )
+    assert verify_login.status_code == 200
+    assert auth_client.get("/api/v1/auth/me").status_code == 200
+
+
+def test_otp_security_lockout_expiry_and_rate_limiting(
+    auth_client: TestClient,
+    monkeypatch,
+) -> None:
+    """Enforce brute-force attempt lockouts, OTP expiration, cooldowns, and rate limits."""
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import select
+    from app.core.config import get_settings
+    from app.models.otp import EmailOtpChallenge
+
+    # Unregistered email login OTP returns 404
+    missing = auth_client.post(
+        "/api/v1/auth/otp/request",
+        json={"purpose": "login", "email": "nobody@nexora.ai"},
+    )
+    assert missing.status_code == 404
+
+    # Request signup OTP
+    r1 = auth_client.post(
+        "/api/v1/auth/otp/request",
+        json={"purpose": "signup", "full_name": "Sec User", "email": "sec@nexora.ai"},
+    )
+    assert r1.status_code == 200
+    first_code = r1.json()["dev_preview_otp"]
+
+    # Immediate resend before 30s cooldown triggers 429 + Retry-After header
+    r_cooldown = auth_client.post(
+        "/api/v1/auth/otp/request",
+        json={"purpose": "signup", "full_name": "Sec User", "email": "sec@nexora.ai"},
+    )
+    assert r_cooldown.status_code == 429
+    assert int(r_cooldown.headers["retry-after"]) >= 1
+
+    # Exceed max attempts (5 wrong tries locks the challenge cleanly)
+    for _ in range(4):
+        bad = auth_client.post(
+            "/api/v1/auth/otp/verify",
+            json={"purpose": "signup", "email": "sec@nexora.ai", "otp": "000000" if first_code != "000000" else "999999"},
+        )
+        assert bad.status_code == 401
+    fifth_bad = auth_client.post(
+        "/api/v1/auth/otp/verify",
+        json={"purpose": "signup", "email": "sec@nexora.ai", "otp": "000000" if first_code != "000000" else "999999"},
+    )
+    assert fifth_bad.status_code == 429
+
+    # Even submitting the original right code after lockout fails
+    after_lock = auth_client.post(
+        "/api/v1/auth/otp/verify",
+        json={"purpose": "signup", "email": "sec@nexora.ai", "otp": first_code},
+    )
+    assert after_lock.status_code == 400
+
+    # Test expiration enforcement using zero-cooldown window override
+    monkeypatch.setenv("OTP_RESEND_COOLDOWN_SECONDS", "0")
+    monkeypatch.setenv("OTP_MAX_REQUESTS_PER_WINDOW", "3")
+    get_settings.cache_clear()
+    try:
+        override_db = next(auth_client.app.dependency_overrides[__import__("app.core.database").core.database.get_db]())
+        r2 = auth_client.post(
+            "/api/v1/auth/otp/request",
+            json={"purpose": "signup", "full_name": "Sec User", "email": "exp@nexora.ai"},
+        )
+        assert r2.status_code == 200
+        exp_code = r2.json()["dev_preview_otp"]
+
+        # Backdate expires_at in DB to simulate expiry
+        row = override_db.execute(
+            select(EmailOtpChallenge).where(EmailOtpChallenge.email == "exp@nexora.ai")
+        ).scalar_one()
+        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+        override_db.commit()
+        override_db.close()
+
+        expired_res = auth_client.post(
+            "/api/v1/auth/otp/verify",
+            json={"purpose": "signup", "email": "exp@nexora.ai", "otp": exp_code},
+        )
+        assert expired_res.status_code == 400
+    finally:
+        get_settings.cache_clear()

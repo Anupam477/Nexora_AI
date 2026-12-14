@@ -186,11 +186,20 @@ def test_production_jwt_secret_guard() -> None:
     with pytest.raises(RuntimeError):
         insecure.validate_runtime_security()
 
+    no_smtp = Settings(
+        ENVIRONMENT="production",
+        JWT_SECRET_KEY="nX9#kP2!vL7@qW4$mZ8^rT5&bY1*cF6(jH3)",
+        AUTH_COOKIE_SECURE=True,
+        CORS_ORIGINS="https://app.nexora-ai.example",
+    )
+    assert any("SMTP_HOST" in w for w in no_smtp.validate_runtime_security())
+
     secure = Settings(
         ENVIRONMENT="production",
         JWT_SECRET_KEY="nX9#kP2!vL7@qW4$mZ8^rT5&bY1*cF6(jH3)",
         AUTH_COOKIE_SECURE=True,
         CORS_ORIGINS="https://app.nexora-ai.example",
+        SMTP_HOST="smtp.nexora-ai.example",
     )
     assert secure.validate_runtime_security() == []
 
