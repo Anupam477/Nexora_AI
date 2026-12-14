@@ -11,25 +11,25 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const LANDING_LINKS = [
-  { label: "Features", href: "#features" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Security", href: "#challenge" },
-  { label: "Deployment", href: "#tiers" },
+  { label: "Demo", href: "#live-preview" },
+  { label: "Capabilities", href: "#features" },
+  { label: "Architecture", href: "#how-it-works" },
+  { label: "Editions", href: "#tiers" },
 ];
 
-/** Editorial sticky navigation bar for Nexora AI landing page */
+/** Clean sticky glass navigation bar for the Nexora AI landing page */
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAuthenticated } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)]/80 bg-white/85 dark:bg-[#0b0f1a]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-[var(--border)]/70 bg-white/80 backdrop-blur-xl dark:bg-[#0b0f1a]/80">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <NexoraLogo href="/" />
 
         <nav
           aria-label="Landing page sections"
-          className="hidden items-center gap-8 md:flex"
+          className="hidden items-center gap-7 md:flex"
         >
           {LANDING_LINKS.map((link) => (
             <a
@@ -59,13 +59,13 @@ export function LandingNavbar() {
             <>
               <Link
                 href="/login"
-                className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--surface)]"
+                className="rounded-full px-3.5 py-2 text-[13px] font-semibold text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
               >
-                Login
+                Sign in
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 font-mono text-[11px] font-semibold tracking-wider text-slate-900 uppercase shadow-2xs transition-all hover:border-[var(--primary)] hover:bg-[var(--surface)]/65 dark:border-[var(--border)] dark:bg-[var(--card)] dark:text-[var(--foreground)] dark:hover:border-[var(--primary)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white shadow-xs transition-all hover:bg-[#2563eb] dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]"
               >
                 Get Started
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -91,7 +91,7 @@ export function LandingNavbar() {
 
       {mobileOpen ? (
         <div className="overflow-hidden border-t border-[var(--border)] bg-[var(--card)] md:hidden">
-          <div className="flex flex-col gap-2 px-4 py-4">
+          <div className="flex flex-col gap-1.5 px-4 py-4">
             {LANDING_LINKS.map((link) => (
               <a
                 key={link.href}
@@ -107,7 +107,10 @@ export function LandingNavbar() {
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileOpen(false)}
-                  className={buttonVariants({ variant: "primary", size: "md" })}
+                  className={cn(
+                    buttonVariants({ variant: "primary", size: "md" }),
+                    "rounded-xl"
+                  )}
                 >
                   Open Workspace
                   <ArrowRight className="h-4 w-4" />
@@ -117,16 +120,22 @@ export function LandingNavbar() {
                   <Link
                     href="/login"
                     onClick={() => setMobileOpen(false)}
-                    className={buttonVariants({ variant: "outline", size: "md" })}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "md" }),
+                      "rounded-xl"
+                    )}
                   >
-                    Login
+                    Sign in
                   </Link>
                   <Link
                     href="/signup"
                     onClick={() => setMobileOpen(false)}
-                    className={buttonVariants({ variant: "primary", size: "md" })}
+                    className={cn(
+                      buttonVariants({ variant: "primary", size: "md" }),
+                      "rounded-xl"
+                    )}
                   >
-                    Create Free Account
+                    Get Started Free
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </>

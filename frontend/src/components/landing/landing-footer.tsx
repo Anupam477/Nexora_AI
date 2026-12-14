@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { NexoraLogo } from "@/components/layout/nexora-logo";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 
 /** CTA Banner + Enterprise Footer with working section and app links */
@@ -11,28 +10,28 @@ export function LandingFooter() {
     <footer className="border-t border-[var(--border)] bg-[var(--surface)]/45">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Bottom CTA Strip */}
-        <div className="mb-12 flex flex-col items-start justify-between gap-6 rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
-          <div className="space-y-1.5">
-            <h2 className="font-[family-name:var(--font-jakarta)] text-xl font-bold text-[var(--foreground)] sm:text-2xl">
-              Ready to Explore the Nexora AI Workspace?
+        <div className="relative mb-12 overflow-hidden rounded-3xl border border-[var(--border)] bg-gradient-to-br from-[#E9E8F8]/65 via-[var(--card)] to-[#F5B69E]/25 p-6 shadow-[0_14px_40px_-24px_rgba(37,79,141,0.28)] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-9 dark:from-[#192642]/80 dark:via-[var(--card)] dark:to-[#2b1e21]/55">
+          <div className="relative z-10 max-w-xl space-y-2">
+            <h2 className="font-[family-name:var(--font-jakarta)] text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
+              Bring verifiable AI answers to your private documents.
             </h2>
-            <p className="text-sm text-[var(--muted-foreground)]">
-              Upload your PDF, DOCX, and Excel reports to start asking citation-grounded
-              AI questions in seconds.
+            <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">
+              Upload PDF, DOCX, and Excel workbooks to query your workspace with
+              scoped permissions and clickable page citations.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="relative z-10 mt-5 flex flex-wrap items-center gap-3 sm:mt-0 sm:shrink-0">
             <Link
               href="/login"
               className={buttonVariants({ variant: "outline", size: "md", className: "rounded-full px-5" })}
             >
-              Sign In
+              Sign in
             </Link>
             <Link
-              href="/dashboard"
-              className={buttonVariants({ variant: "primary", size: "md", className: "rounded-full px-5" })}
+              href="/signup"
+              className={buttonVariants({ variant: "primary", size: "md", className: "rounded-full px-6" })}
             >
-              Open Workspace
+              Get Started
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -46,13 +45,9 @@ export function LandingFooter() {
               Enterprise Retrieval-Augmented Generation platform for accurate,
               permission-aware answers across PDF, DOCX, and Excel files.
             </p>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {["Next.js 16", "FastAPI", "pgvector", "Gemini AI"].map((tech) => (
-                <Badge key={tech} variant="surface" className="font-mono text-[10px]">
-                  {tech}
-                </Badge>
-              ))}
-            </div>
+            <p className="pt-0.5 font-mono text-[11px] tracking-wide text-[var(--muted-foreground)]">
+              Next.js 16 · FastAPI · PostgreSQL pgvector · Gemini AI
+            </p>
           </div>
 
           <div className="space-y-2.5">
@@ -61,18 +56,23 @@ export function LandingFooter() {
             </h3>
             <ul className="space-y-2 text-sm text-[var(--muted-foreground)]">
               <li>
+                <a href="#live-preview" className="hover:text-[var(--foreground)]">
+                  Interactive Demo
+                </a>
+              </li>
+              <li>
                 <a href="#features" className="hover:text-[var(--foreground)]">
-                  Features
+                  Capabilities
                 </a>
               </li>
               <li>
                 <a href="#how-it-works" className="hover:text-[var(--foreground)]">
-                  How It Works
+                  Architecture
                 </a>
               </li>
               <li>
                 <a href="#tiers" className="hover:text-[var(--foreground)]">
-                  Deployment Tiers
+                  Editions
                 </a>
               </li>
             </ul>

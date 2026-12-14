@@ -50,41 +50,39 @@ export function LandingWorkflow() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-3">
+        <div className="relative mt-12 grid gap-5 lg:grid-cols-3">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-11 right-[18%] left-[18%] hidden h-px bg-gradient-to-r from-[var(--primary)]/40 via-[var(--accent)]/60 to-[var(--warm)]/40 lg:block"
+          />
           {STEPS.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.step}
-                className="relative flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)]"
+                className="group relative flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--card)]/90 p-6 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--primary)]/60 hover:shadow-md"
               >
-                {idx < STEPS.length - 1 ? (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-11 -right-4 z-10 hidden h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--primary-deep)] shadow-xs lg:flex"
-                  >
-                    <ArrowRight className="h-3.5 w-3.5" />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--primary-deep)] shadow-2xs">
+                    <Icon className="h-4.5 w-4.5" />
                   </div>
-                ) : null}
-
-                <div className="flex items-center justify-between">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--surface)] text-[var(--primary-deep)]">
-                    <Icon className="h-5 w-5" />
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--background)]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--muted-foreground)]">
+                    <span>Step {item.step}</span>
+                    {idx < STEPS.length - 1 ? (
+                      <ArrowRight className="hidden h-3 w-3 text-[var(--primary-deep)] lg:inline" aria-hidden="true" />
+                    ) : null}
                   </div>
-                  <span className="font-mono text-2xl font-bold text-[var(--primary-deep)]/40 dark:text-[var(--warm)]/75">
-                    {item.step}
-                  </span>
                 </div>
 
-                <h3 className="mt-5 font-[family-name:var(--font-jakarta)] text-lg font-bold text-[var(--foreground)]">
+                <h3 className="mt-5 font-[family-name:var(--font-jakarta)] text-[17px] font-semibold tracking-tight text-[var(--foreground)]">
                   {item.title}
                 </h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
                   {item.description}
                 </p>
 
-                <div className="mt-5 border-t border-[var(--border)] pt-3">
-                  <span className="font-mono text-[11px] font-medium text-[var(--muted-foreground)]">
+                <div className="mt-5 border-t border-[var(--border)]/70 pt-3">
+                  <span className="font-mono text-[11px] text-[var(--muted-foreground)]">
                     {item.meta}
                   </span>
                 </div>

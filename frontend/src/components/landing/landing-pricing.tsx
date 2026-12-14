@@ -7,34 +7,34 @@ import { cn } from "@/lib/utils";
 
 const TIERS = [
   {
-    name: "Local Self-Hosted",
-    badge: "Current Setup",
+    name: "Self-Hosted",
+    badge: "Docker Stack",
     price: "$0",
-    subtitle: "Docker PostgreSQL + Gemini Free Tier",
-    featured: true,
+    subtitle: "PostgreSQL + pgvector + Gemini API",
+    featured: false,
     features: [
-      "Local Docker PostgreSQL + pgvector",
-      "PDF, DOCX & Excel document parsing",
-      "Google Gemini API free-tier friendly",
-      "Full source code & data ownership",
+      "Local PostgreSQL 16 + pgvector HNSW index",
+      "PDF, DOCX & Excel document ingestion",
+      "Google Gemini API free-tier compatible",
+      "Complete source code & data ownership",
     ],
     ctaLabel: "Open Workspace",
     ctaHref: "/dashboard",
   },
   {
-    name: "Cloud Starter",
-    badge: "Free Tier Cloud",
-    price: "$0",
-    subtitle: "Vercel + Neon / Supabase + Render",
-    featured: false,
+    name: "Team Cloud",
+    badge: "Most Popular",
+    price: "Starter",
+    subtitle: "Managed Storage + Shared Knowledge Base",
+    featured: true,
     features: [
-      "Zero local DB maintenance",
-      "S3-compatible document storage",
-      "HTTPS & installable PWA support",
-      "Ideal for live portfolio demos",
+      "Managed pgvector database & auto-backups",
+      "S3-compatible encrypted document vault",
+      "HTTPS delivery & installable PWA access",
+      "Shared team rooms & permission scopes",
     ],
-    ctaLabel: "Check System Status",
-    ctaHref: "/status",
+    ctaLabel: "Create Account",
+    ctaHref: "/signup",
   },
   {
     name: "Enterprise VPC",
@@ -68,8 +68,8 @@ export function LandingPricing() {
           Start Free Locally, Scale When Needed
         </h2>
         <p className="mt-3 text-base text-[var(--muted-foreground)]">
-          Built on open-source standards so you can run completely free during learning and
-          scale cleanly to enterprise infrastructure.
+          Deploy locally with full source ownership or scale cleanly to managed
+          cloud and private VPC infrastructure.
         </p>
       </div>
 
