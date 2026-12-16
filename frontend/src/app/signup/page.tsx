@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowUpRight, Mail } from "lucide-react";
 
 import { AuthMiniOrb, type CompanionMood } from "@/components/auth/auth-companion-orb";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -215,30 +215,32 @@ export default function SignupPage() {
             whileTap={{ scale: 0.985 }}
             disabled={requesting}
             className={cn(
-              "mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition-all cursor-pointer",
-              "bg-slate-900 text-white hover:bg-slate-800 dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]",
+              "group mt-2 flex h-11 w-full items-center justify-between gap-2 rounded-full border px-1.5 pl-5 font-[family-name:var(--font-outfit)] text-sm font-semibold shadow-sm transition-all cursor-pointer",
+              "border-slate-900 bg-slate-900 text-white hover:bg-slate-800",
+              "dark:border-white dark:bg-white dark:text-slate-950 dark:hover:bg-[#e9e8f8]",
               "disabled:cursor-not-allowed disabled:opacity-70"
             )}
           >
             {requesting ? (
-              <>
+              <span className="mx-auto flex items-center gap-2">
                 <AuthMiniOrb />
                 <span>Sending verification code...</span>
-              </>
+              </span>
             ) : (
               <>
-                <Mail className="h-4 w-4" />
-                <span>Send 6-digit OTP</span>
-                <ArrowRight className="h-4 w-4" />
+                <span className="inline-flex items-center gap-2">
+                  <Mail className="h-4 w-4 opacity-80" />
+                  <span>Send 6-digit OTP</span>
+                </span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition-transform duration-300 group-hover:rotate-12 dark:bg-slate-950 dark:text-white">
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
               </>
             )}
           </motion.button>
 
-          <p className="rounded-xl border border-[var(--border)]/70 bg-[var(--surface)]/45 px-3 py-2 text-center text-[11px] text-[var(--muted-foreground)]">
-            First verified account becomes{" "}
-            <code className="font-mono font-semibold">admin</code>; subsequent
-            accounts receive{" "}
-            <code className="font-mono font-semibold">member</code>.
+          <p className="rounded-2xl border border-[var(--border)]/70 bg-[var(--surface)]/45 px-3 py-2 text-center font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] dark:border-white/[0.08] dark:bg-white/[0.03]">
+            First verified account → admin · subsequent → member
           </p>
 
           <p className="pt-1 text-center text-sm text-[var(--muted-foreground)]">

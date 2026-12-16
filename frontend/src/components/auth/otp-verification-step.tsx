@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  ArrowRight,
+  ArrowUpRight,
   Clock,
   Mail,
   Pencil,
@@ -218,20 +218,23 @@ export function OtpVerificationStep({
           whileTap={{ scale: 0.985 }}
           disabled={submitting || !isComplete || isExpired}
           className={cn(
-            "flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold shadow-sm transition-all cursor-pointer",
-            "bg-slate-900 text-white hover:bg-slate-800 dark:bg-[var(--primary)] dark:text-[var(--primary-foreground)] dark:hover:bg-[var(--primary-hover)]",
+            "group flex h-11 w-full items-center justify-between gap-2 rounded-full border px-1.5 pl-5 font-[family-name:var(--font-outfit)] text-sm font-semibold shadow-sm transition-all cursor-pointer",
+            "border-slate-900 bg-slate-900 text-white hover:bg-slate-800",
+            "dark:border-white dark:bg-white dark:text-slate-950 dark:hover:bg-[#e9e8f8]",
             "disabled:cursor-not-allowed disabled:opacity-65"
           )}
         >
           {submitting ? (
-            <>
+            <span className="mx-auto flex items-center gap-2">
               <AuthMiniOrb />
               <span>{submittingLabel}</span>
-            </>
+            </span>
           ) : (
             <>
               <span>{submitLabel}</span>
-              <ArrowRight className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition-transform duration-300 group-hover:rotate-12 dark:bg-slate-950 dark:text-white">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
             </>
           )}
         </motion.button>

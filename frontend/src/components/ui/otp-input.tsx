@@ -154,7 +154,8 @@ export function OtpInput({
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={(e) => handlePaste(index, e)}
           className={cn(
-            "h-12 w-full min-w-0 max-w-[54px] flex-1 rounded-xl border bg-[var(--card)] px-0 text-center font-mono text-xl font-bold text-[var(--foreground)] shadow-2xs transition-all outline-none sm:h-13",
+            "h-12 w-full min-w-0 max-w-[54px] flex-1 rounded-2xl border bg-white/90 px-0 text-center font-[family-name:var(--font-bitcount)] text-xl font-bold text-[var(--foreground)] shadow-2xs transition-all outline-none sm:h-13",
+            "dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white",
             "focus:border-[var(--primary)] focus:ring-3 focus:ring-[var(--primary)]/25",
             hasError
               ? "border-rose-400/80 ring-2 ring-rose-400/20 dark:border-rose-500/70"

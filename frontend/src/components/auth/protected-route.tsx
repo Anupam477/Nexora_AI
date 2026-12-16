@@ -25,8 +25,12 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (isLoading || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md space-y-5">
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#f8fafe] p-4 dark:bg-[#020307]">
+        <div
+          aria-hidden="true"
+          className="studio-hero-grid pointer-events-none fixed inset-0"
+        />
+        <div className="relative z-10 w-full max-w-md space-y-5">
           <div className="flex justify-center">
             <NexoraLogo href="/" />
           </div>
