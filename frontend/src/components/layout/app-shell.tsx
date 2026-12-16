@@ -26,8 +26,8 @@ function getSidebarServerSnapshot(): boolean {
 }
 
 /**
- * Responsive application workspace shell combining Sidebar, Navbar,
- * Mobile Navigation Drawer, Mobile Bottom Bar, and subtle page transitions.
+ * Studio workspace shell uniting obsidian/porcelain canvas lighting,
+ * collapsible frosted sidebar, floating Dynamic-Island-inspired top bar, and mobile liquid dock.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -45,7 +45,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen w-full bg-background text-foreground">
+    <div className="relative flex min-h-screen w-full bg-[#f8fafe] font-[family-name:var(--font-ubuntu)] text-foreground dark:bg-[#020307]">
+      {/* Studio atmospheric hairline grid & subtle volumetric corner rays */}
+      <div
+        aria-hidden="true"
+        className="studio-hero-grid pointer-events-none fixed inset-0 opacity-65"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-36 left-1/4 h-[420px] w-[420px] rounded-full bg-[#8db9f0]/14 blur-3xl dark:bg-[#8db9f0]/10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -bottom-32 right-[-6%] h-[380px] w-[380px] rounded-full bg-[#f5b69e]/14 blur-3xl dark:bg-[#f5b69e]/8"
+      />
+
       <AppSidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
@@ -53,10 +67,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <MobileNavDrawer open={mobileOpen} onClose={() => setMobileOpen(false)} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         <AppNavbar onOpenMobileMenu={() => setMobileOpen(true)} />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 md:pb-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 sm:px-6 sm:py-7 md:pb-10">
           {children}
         </main>
       </div>

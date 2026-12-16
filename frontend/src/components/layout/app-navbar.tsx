@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, LogOut, Menu, Search, UserCheck } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { NexoraTileMark } from "@/components/layout/nexora-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -18,8 +19,9 @@ interface AppNavbarProps {
 }
 
 /**
- * Sticky top navigation bar with mobile drawer trigger, active route badge,
- * working Quick Navigation Command Search (Ctrl+K), and ThemeToggle.
+ * Floating frosted Studio capsule top bar inspired by the Landing Dynamic-Island header:
+ * combines tilted [N][AI] emblem (on mobile), active route Bitcount badge,
+ * Ctrl+K Quick Navigation search pill, circular ghost ThemeToggle, user badge, and Logout.
  */
 export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
   const pathname = usePathname();
@@ -69,78 +71,93 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card)]/80 px-4 backdrop-blur-md sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={onOpenMobileMenu}
-            aria-label="Open navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/60 text-[var(--foreground)] transition-colors hover:bg-[var(--surface)] lg:hidden"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+      <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-3.5">
+        <header
+          className={cn(
+            "mx-auto flex h-[58px] max-w-6xl items-center justify-between gap-3 rounded-full px-3 sm:px-4 backdrop-blur-xl transition-colors",
+            "border border-[var(--border)]/90 bg-[radial-gradient(65%_140%_at_50%_0%,rgba(255,255,255,0.98),rgba(235,241,252,0.86)_75%)] shadow-[0_14px_34px_-14px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)]",
+            "dark:border-white/[0.11] dark:bg-[radial-gradient(60%_145%_at_50%_0%,rgba(255,255,255,0.11),rgba(13,15,21,0.84)_72%)] dark:shadow-[0_18px_44px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)]"
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={onOpenMobileMenu}
+              aria-label="Open navigation menu"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white/80 text-[var(--foreground)] transition-colors hover:border-[var(--primary)] lg:hidden dark:border-white/15 dark:bg-white/[0.06] dark:text-white cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)] sm:text-lg">
-                {currentNav?.title ?? "Nexora AI"}
-              </h1>
-              {currentNav ? (
-                <Badge variant="warm" className="hidden sm:inline-flex font-mono text-[10px]">
-                  {currentNav.phaseLabel}
-                </Badge>
-              ) : null}
+            <div className="shrink-0 pl-0.5 lg:hidden">
+              <NexoraTileMark size="sm" />
             </div>
-            <p className="hidden truncate text-xs text-[var(--muted-foreground)] sm:block">
-              {currentNav?.description ?? "Enterprise RAG Platform"}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/55 px-3 text-xs font-medium text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:text-[var(--foreground)]"
-          >
-            <Search className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Quick Jump...</span>
-            <kbd className="hidden rounded border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-mono text-[10px] md:inline">
-              Ctrl K
-            </kbd>
-          </button>
-
-          <ThemeToggle />
-
-          {user ? (
-            <div className="hidden items-center gap-2 sm:flex">
-              <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/65 px-2.5 py-1.5">
-                <UserCheck className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
-                <span className="max-w-28 truncate text-xs font-semibold text-[var(--foreground)]">
-                  {user.full_name}
-                </span>
-                <Badge
-                  variant={user.role === "admin" ? "warm" : "primary"}
-                  className="font-mono text-[10px] uppercase"
-                >
-                  {user.role}
-                </Badge>
+            <div className="min-w-0 pl-0.5 sm:pl-1.5">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate font-[family-name:var(--font-outfit)] text-[15px] font-bold tracking-tight text-[var(--foreground)] sm:text-[17px] dark:text-white">
+                  {currentNav?.title ?? "Nexora AI"}
+                </h1>
+                {currentNav ? (
+                  <Badge
+                    variant="warm"
+                    className="hidden sm:inline-flex font-[family-name:var(--font-bitcount)] text-[9.5px] uppercase"
+                  >
+                    {currentNav.phaseLabel}
+                  </Badge>
+                ) : null}
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                isLoading={loggingOut}
-                onClick={() => void handleLogout()}
-                aria-label="Log out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Logout</span>
-              </Button>
+              <p className="hidden truncate font-[family-name:var(--font-ubuntu)] text-[11px] text-[var(--muted-foreground)] md:block dark:text-white/55">
+                {currentNav?.description ?? "Enterprise RAG Platform"}
+              </p>
             </div>
-          ) : null}
-        </div>
-      </header>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border)]/85 bg-white/75 px-3 font-[family-name:var(--font-outfit)] text-xs font-medium text-[var(--muted-foreground)] transition-all hover:border-[var(--primary)] hover:text-[var(--foreground)] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white/70 dark:hover:border-white/25 dark:hover:text-white cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Quick Jump...</span>
+              <kbd className="hidden rounded-full border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-[family-name:var(--font-bitcount)] text-[9.5px] md:inline dark:border-white/15 dark:bg-white/[0.06] dark:text-white/75">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <ThemeToggle className="h-8 w-8 rounded-full border-transparent bg-transparent hover:bg-[var(--surface)]/80 dark:hover:bg-white/[0.08]" />
+
+            {user ? (
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <div className="flex items-center gap-2 rounded-full border border-[var(--border)]/80 bg-white/75 px-2.5 py-1 dark:border-white/[0.1] dark:bg-white/[0.04]">
+                  <UserCheck className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
+                  <span className="max-w-28 truncate font-[family-name:var(--font-outfit)] text-xs font-semibold text-[var(--foreground)] dark:text-white">
+                    {user.full_name}
+                  </span>
+                  <Badge
+                    variant={user.role === "admin" ? "warm" : "primary"}
+                    className="font-[family-name:var(--font-bitcount)] text-[9px] uppercase"
+                  >
+                    {user.role}
+                  </Badge>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={loggingOut}
+                  onClick={() => void handleLogout()}
+                  aria-label="Log out"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Logout</span>
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </header>
+      </div>
 
       <Dialog
         open={searchOpen}
@@ -149,7 +166,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
           setQuery("");
         }}
         title="Quick Navigation"
-        description="Type to jump instantly to any Nexora AI workspace module."
+        description="Jump instantly to any Nexora AI workspace module."
       >
         <div className="space-y-3">
           <Input
@@ -165,7 +182,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
             aria-label="Search navigation routes"
           />
 
-          <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
+          <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
             {filteredItems.length === 0 ? (
               <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">
                 No matching modules found.
@@ -180,19 +197,19 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
                     type="button"
                     onClick={() => handleNavigate(item.href)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+                      "flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all cursor-pointer",
                       isCurrent
-                        ? "bg-[var(--primary)]/25 text-[var(--foreground)]"
-                        : "hover:bg-[var(--surface)]/75"
+                        ? "border-[#8db9f0]/60 bg-[#8db9f0]/15 text-[var(--foreground)] dark:text-white"
+                        : "border-transparent hover:border-[var(--border)] hover:bg-[var(--surface)]/75 dark:hover:border-white/10 dark:hover:bg-white/[0.04]"
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <Icon className="h-4 w-4 shrink-0 text-[var(--primary-deep)]" />
+                      <Icon className="h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#8db9f0]" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                        <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                           {item.title}
                         </p>
-                        <p className="truncate text-xs text-[var(--muted-foreground)]">
+                        <p className="truncate font-[family-name:var(--font-ubuntu)] text-xs text-[var(--muted-foreground)] dark:text-white/60">
                           {item.description}
                         </p>
                       </div>
