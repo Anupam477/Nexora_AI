@@ -215,9 +215,9 @@ function LoginWorkspace() {
             )}
           </motion.button>
 
-          <p className="rounded-2xl border border-[var(--border)]/70 bg-[var(--surface)]/45 px-3 py-2 text-center font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] dark:border-white/[0.08] dark:bg-white/[0.03]">
+          {/* <p className="rounded-2xl border border-[var(--border)]/70 bg-[var(--surface)]/45 px-3 py-2 text-center font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] dark:border-white/[0.08] dark:bg-white/[0.03]">
             Passwordless sign-in · Single-use 6-digit email OTP
-          </p>
+          </p> */}
 
           <p className="pt-1 text-center text-sm text-[var(--muted-foreground)]">
             Don&apos;t have an account?{" "}

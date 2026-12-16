@@ -7,7 +7,6 @@ import {
   FileText,
   FileUp,
   Lock,
-  Network,
   Plus,
 } from "lucide-react";
 
@@ -15,7 +14,6 @@ import {
   RollingPillButton,
   ScrollLuminanceHeading,
   StudioCard,
-  StudioEyebrow,
 } from "@/components/landing/studio-primitives";
 
 const ENGINE_MODULES = [
@@ -65,8 +63,7 @@ export function LandingWorkflow() {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-          <StudioEyebrow icon={Network} label="RAG Architecture" />
-          <ScrollLuminanceHeading className="mt-4">
+          <ScrollLuminanceHeading>
             Your Unified Enterprise Brain
           </ScrollLuminanceHeading>
           <p className="mt-3.5 max-w-xl font-[family-name:var(--font-ubuntu)] text-base leading-relaxed text-[var(--muted-foreground)] dark:text-white/65">

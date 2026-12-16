@@ -16,7 +16,6 @@ import { CrystalJellyOrb } from "@/components/landing/crystal/crystal-jelly-orb"
 import {
   RollingPillButton,
   StudioCard,
-  StudioEyebrow,
 } from "@/components/landing/studio-primitives";
 
 const SHOWCASE_DOCS = [
@@ -95,9 +94,7 @@ export function LandingHero() {
             transition={{ duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
             className="mx-auto max-w-3xl text-center"
           >
-            <StudioEyebrow label="Enterprise RAG · PDF · DOCX · XLSX" />
-
-            <h1 className="mt-5 font-[family-name:var(--font-bitcount)] text-[2.15rem] leading-[1.1] font-medium tracking-tight text-slate-900 sm:text-[3rem] lg:text-[3.5rem] lg:leading-[1.06] dark:text-white">
+            <h1 className="mt-2 font-[family-name:var(--font-bitcount)] text-[2.15rem] leading-[1.1] font-medium tracking-tight text-slate-900 sm:mt-4 sm:text-[3rem] lg:text-[3.5rem] lg:leading-[1.06] dark:text-white">
               <span className="block">Answers from your</span>
               <span className="block bg-gradient-to-r from-[#284b7a] via-[#2563eb] to-[#7c5df6] bg-clip-text py-0.5 text-transparent dark:from-[#8db9f0] dark:via-[#e9e8f8] dark:to-[#f5b69e]">
                 Private Documents.
@@ -211,9 +208,9 @@ export function LandingHero() {
                     <h2 className="font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                       Zero-Trust Document RBAC
                     </h2>
-                    <p className="mt-0.5 text-xs text-[var(--muted-foreground)] dark:text-white/60">
+                    {/* <p className="mt-0.5 text-xs text-[var(--muted-foreground)] dark:text-white/60">
                       6-digit Email OTP · HttpOnly JWT · Scoped retrieval
-                    </p>
+                    </p> */}
                   </div>
                 </div>
               </StudioCard>
