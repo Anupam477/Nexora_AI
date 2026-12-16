@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import { cn } from "@/lib/utils";
 import {
   type OrbPhysicsState,
   renderCrystalOrbFrame,
@@ -30,7 +31,7 @@ function getServerThemeDarkSnapshot(): boolean {
  * Interactive Optical Crystal Jelly Orb featuring 4 bevelled glass plates,
  * diagonal crystal ribbon, iridescent liquid-crystal core, spring bounce, and 3D drag.
  */
-export function CrystalJellyOrb() {
+export function CrystalJellyOrb({ className }: { className?: string }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDark = useSyncExternalStore(
@@ -185,7 +186,10 @@ export function CrystalJellyOrb() {
       role="img"
       aria-label="Interactive Crystal Jelly Orb containing four stacked glass plates and iridescent core — drag to rotate or click to bounce"
       title="Drag to rotate, click to bounce"
-      className="relative mx-auto h-[340px] w-full max-w-[480px] cursor-grab touch-none select-none active:cursor-grabbing sm:h-[420px] lg:h-[440px]"
+      className={cn(
+        "relative mx-auto h-[340px] w-full max-w-[480px] cursor-grab touch-none select-none active:cursor-grabbing sm:h-[420px] lg:h-[440px]",
+        className
+      )}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
     </div>

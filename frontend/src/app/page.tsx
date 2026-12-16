@@ -31,13 +31,13 @@ export const metadata: Metadata = {
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background font-[family-name:var(--font-ubuntu)] text-foreground dark:bg-[#020307]">
       <LandingNavbar />
       <main className="flex-1">
         <LandingHero />
+        <LandingWorkflow />
         <LandingChallenge />
         <LandingFeatures />
-        <LandingWorkflow />
         <LandingPricing />
       </main>
       <LandingFooter />
