@@ -106,16 +106,16 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
   };
 
   return (
-    <Card>
+    <Card withGrid>
       <CardHeader className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-[var(--primary-deep)]" />
+            <Database className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
             <CardTitle>Advanced RAG Inspector (Hybrid + Eval)</CardTitle>
           </div>
           <Badge
             variant={indexedCount > 0 ? "primary" : "warm"}
-            className="font-mono text-[10px]"
+            className="font-[family-name:var(--font-bitcount)] text-[10px]"
           >
             {indexedCount} Indexed Document(s)
           </Badge>
@@ -127,7 +127,7 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
         </CardDescription>
 
         {/* Mode Switcher Tabs + Rerank Control */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)]/80 pt-3 dark:border-white/[0.08]">
           <div className="flex flex-wrap gap-1.5">
             <Button
               type="button"
@@ -154,11 +154,11 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
               aria-label="Retrieval mode"
               value={searchMode}
               onChange={(e) => setSearchMode(e.target.value as SearchMode)}
-              className="h-8 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs font-semibold text-[var(--foreground)]"
+              className="h-8 rounded-full border border-[var(--border)] bg-white/85 px-3 font-[family-name:var(--font-outfit)] text-xs font-semibold text-[var(--foreground)] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white"
             >
-              <option value="hybrid">Hybrid (Vector + Keyword RRF)</option>
-              <option value="vector">Vector Only</option>
-              <option value="keyword">Keyword Only</option>
+              <option value="hybrid" className="dark:bg-[#0b0e16]">Hybrid (Vector + Keyword RRF)</option>
+              <option value="vector" className="dark:bg-[#0b0e16]">Vector Only</option>
+              <option value="keyword" className="dark:bg-[#0b0e16]">Keyword Only</option>
             </select>
 
             <Button
@@ -209,33 +209,33 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
                   {matches.map((match) => (
                     <div
                       key={match.chunk_id}
-                      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4"
+                      className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.025]"
                     >
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="primary" className="font-mono text-[10px]">
+                          <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                             <FileText className="h-3 w-3" />
                             {match.filename}
                           </Badge>
-                          <Badge variant="surface" className="font-mono text-[10px]">
+                          <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                             {match.sheet_name
                               ? `Sheet: ${match.sheet_name}`
                               : `Page ${match.page_number}`}
                           </Badge>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant="outline" className="font-mono text-[10px]">
+                          <Badge variant="outline" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                             Vec: {(match.vector_score * 100).toFixed(0)}%
                           </Badge>
-                          <Badge variant="outline" className="font-mono text-[10px]">
+                          <Badge variant="outline" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                             KW: {(match.keyword_score * 100).toFixed(0)}%
                           </Badge>
-                          <Badge variant="warm" className="font-mono text-[10px]">
+                          <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                             Rerank: {(match.rerank_score * 100).toFixed(1)}%
                           </Badge>
                         </div>
                       </div>
-                      <p className="text-xs leading-relaxed text-[var(--foreground)]">
+                      <p className="font-[family-name:var(--font-ubuntu)] text-xs leading-relaxed text-[var(--foreground)] dark:text-white/80">
                         {match.content}
                       </p>
                     </div>
@@ -246,9 +246,9 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
           </>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.025]">
               <div>
-                <p className="text-sm font-semibold text-[var(--foreground)]">
+                <p className="font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                   Auto-Benchmark on Indexed Documents
                 </p>
                 <p className="text-xs text-[var(--muted-foreground)]">
@@ -275,35 +275,35 @@ export function VectorSearchCard({ indexedCount }: VectorSearchCardProps) {
             {evalResult ? (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-4">
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/70 p-3.5">
-                    <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
+                  <div className="rounded-2xl border border-[var(--border)]/80 bg-white/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
                       Hit Rate@{evalResult.top_k}
                     </span>
-                    <p className="mt-1 font-[family-name:var(--font-jakarta)] text-2xl font-bold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-bitcount)] text-2xl font-semibold text-[var(--foreground)] dark:text-white">
                       {(evalResult.hit_rate_at_k * 100).toFixed(0)}%
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/70 p-3.5">
-                    <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
+                  <div className="rounded-2xl border border-[var(--border)]/80 bg-white/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
                       MRR Score
                     </span>
-                    <p className="mt-1 font-[family-name:var(--font-jakarta)] text-2xl font-bold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-bitcount)] text-2xl font-semibold text-[var(--foreground)] dark:text-white">
                       {evalResult.mrr.toFixed(2)}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/70 p-3.5">
-                    <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
+                  <div className="rounded-2xl border border-[var(--border)]/80 bg-white/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
                       Precision@{evalResult.top_k}
                     </span>
-                    <p className="mt-1 font-[family-name:var(--font-jakarta)] text-2xl font-bold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-bitcount)] text-2xl font-semibold text-[var(--foreground)] dark:text-white">
                       {(evalResult.precision_at_k * 100).toFixed(0)}%
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/70 p-3.5">
-                    <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
+                  <div className="rounded-2xl border border-[var(--border)]/80 bg-white/80 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
                       Avg Latency
                     </span>
-                    <p className="mt-1 font-[family-name:var(--font-jakarta)] text-2xl font-bold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-bitcount)] text-2xl font-semibold text-[var(--foreground)] dark:text-white">
                       {evalResult.avg_latency_ms} ms
                     </p>
                   </div>

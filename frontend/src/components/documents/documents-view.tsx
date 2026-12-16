@@ -189,12 +189,12 @@ export function DocumentsView() {
                 aria-label="Filter by file type"
                 value={fileType}
                 onChange={(e) => setFileType(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium text-[var(--foreground)]"
+                className="h-10 w-full rounded-full border border-[var(--border)] bg-white/85 px-3.5 font-[family-name:var(--font-outfit)] text-xs font-medium text-[var(--foreground)] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white"
               >
-                <option value="all">All Types</option>
-                <option value="pdf">PDF</option>
-                <option value="docx">DOCX</option>
-                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="all" className="dark:bg-[#0b0e16]">All Types</option>
+                <option value="pdf" className="dark:bg-[#0b0e16]">PDF</option>
+                <option value="docx" className="dark:bg-[#0b0e16]">DOCX</option>
+                <option value="xlsx" className="dark:bg-[#0b0e16]">Excel (.xlsx)</option>
               </select>
             </div>
 
@@ -203,13 +203,13 @@ export function DocumentsView() {
                 aria-label="Filter by processing status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-medium text-[var(--foreground)]"
+                className="h-10 w-full rounded-full border border-[var(--border)] bg-white/85 px-3.5 font-[family-name:var(--font-outfit)] text-xs font-medium text-[var(--foreground)] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white"
               >
-                <option value="all">All Status</option>
-                <option value="ready">Ready</option>
-                <option value="processing">Processing</option>
-                <option value="pending">Pending</option>
-                <option value="failed">Failed</option>
+                <option value="all" className="dark:bg-[#0b0e16]">All Status</option>
+                <option value="ready" className="dark:bg-[#0b0e16]">Ready</option>
+                <option value="processing" className="dark:bg-[#0b0e16]">Processing</option>
+                <option value="pending" className="dark:bg-[#0b0e16]">Pending</option>
+                <option value="failed" className="dark:bg-[#0b0e16]">Failed</option>
               </select>
             </div>
           </div>
@@ -235,15 +235,15 @@ export function DocumentsView() {
                 return (
                   <div
                     key={doc.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 p-4 transition-colors hover:border-[var(--primary)]/70 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 transition-all hover:border-[var(--primary)]/75 dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/25 dark:hover:bg-white/[0.045] sm:flex-row sm:items-center"
                   >
                     <div className="flex min-w-0 items-start gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface)] text-[var(--primary-deep)]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+                          <h3 className="truncate font-[family-name:var(--font-outfit)] text-[15px] font-bold text-[var(--foreground)] dark:text-white">
                             {doc.title}
                           </h3>
                           <Badge
@@ -277,7 +277,7 @@ export function DocumentsView() {
                           </Badge>
                         </div>
 
-                        <p className="truncate font-mono text-xs text-[var(--muted-foreground)]">
+                        <p className="truncate font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
                           {doc.filename} · {formatBytes(doc.file_size)} ·{" "}
                           {doc.total_pages}{" "}
                           {doc.file_type === "xlsx" ? "sheet(s)" : "page(s)"} ·{" "}

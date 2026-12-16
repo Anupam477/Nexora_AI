@@ -197,25 +197,28 @@ export function DashboardView() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-6">
-        {/* Header Welcome Card */}
-        <Card className="overflow-hidden border-[var(--primary)]/35 bg-gradient-to-br from-[var(--primary)]/18 via-[var(--surface)]/80 to-[var(--warm)]/18 dark:from-[var(--primary)]/12 dark:via-[var(--card)] dark:to-[var(--warm)]/10">
+        {/* Studio Header Welcome Card */}
+        <Card tinted withGrid>
           <CardContent className="flex flex-col gap-5 pt-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="primary">
+                <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px] tracking-wider uppercase">
                   <Sparkles className="h-3.5 w-3.5" />
                   Nexora RAG Workspace
                 </Badge>
-                <Badge variant={stats.ready_count > 0 ? "success" : "warm"}>
+                <Badge
+                  variant={stats.ready_count > 0 ? "success" : "warm"}
+                  className="font-[family-name:var(--font-bitcount)] text-[10px]"
+                >
                   {stats.ready_count > 0
                     ? `${stats.ready_count} Indexed Ready`
                     : "Ready for First Upload"}
                 </Badge>
               </div>
-              <h2 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl">
+              <h2 className="font-[family-name:var(--font-outfit)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl dark:text-white">
                 Welcome back, {data.user_name}
               </h2>
-              <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+              <p className="max-w-2xl font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--muted-foreground)] dark:text-white/65">
                 Manage your documents, track vector indexing progress, and start asking AI
                 questions backed by verifiable source citations.
               </p>
@@ -279,17 +282,17 @@ export function DashboardView() {
                 className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
               >
         <Link href="/documents" className="group block">
-          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]">
+          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]/70 dark:group-hover:border-white/25">
             <CardContent className="pt-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+                <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                   Total Documents
                 </span>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                   <FileText className="h-4 w-4" />
                 </div>
               </div>
-              <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+              <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {stats.total_documents}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -300,20 +303,20 @@ export function DashboardView() {
         </Link>
 
         <Link href="/chat" className="group block">
-          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]">
+          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]/70 dark:group-hover:border-white/25">
             <CardContent className="pt-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+                <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                   Indexed & Ready
                 </span>
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="h-4 w-4" />
                 </div>
               </div>
-              <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+              <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {stats.ready_count}
               </p>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)]">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)] dark:bg-white/10">
                 <div
                   className="h-full rounded-full bg-emerald-500 transition-all"
                   style={{ width: `${readyPct}%` }}
@@ -329,17 +332,17 @@ export function DashboardView() {
         </Link>
 
         <Link href="/documents" className="group block">
-          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--warm)]">
+          <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--warm)]/80 dark:group-hover:border-white/25">
             <CardContent className="pt-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+                <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                   Queue & Attention
                 </span>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm)]/35 text-[var(--warm-foreground)] dark:text-[#ffd9cb]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm)]/30 text-[var(--warm-foreground)] dark:bg-[#f5b69e]/15 dark:text-[#f5b69e]">
                   <Clock className="h-4 w-4" />
                 </div>
               </div>
-              <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+              <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {activeQueue}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -352,14 +355,14 @@ export function DashboardView() {
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Storage Used
               </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--primary-deep)]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[#2563eb] dark:bg-white/[0.06] dark:text-[#8db9f0]">
                 <HardDrive className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+            <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {formatBytes(stats.total_size_bytes)}
             </p>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -398,7 +401,7 @@ export function DashboardView() {
                       {row.count} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface)]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface)] dark:bg-white/10">
                     <div
                       className={cn("h-full rounded-full transition-all", row.barClass)}
                       style={{ width: `${pct}%` }}
@@ -408,7 +411,7 @@ export function DashboardView() {
               );
             })}
 
-            <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
+            <div className="flex flex-wrap gap-2 border-t border-[var(--border)]/80 pt-4 dark:border-white/[0.08]">
               <Badge variant="success">Ready: {stats.ready_count}</Badge>
               <Badge variant="primary">Processing: {stats.processing_count}</Badge>
               <Badge variant="warm">Pending: {stats.pending_count}</Badge>
@@ -434,7 +437,7 @@ export function DashboardView() {
                   key={action.href}
                   href={action.href}
                   className={cn(
-                    "group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-3.5 transition-all hover:-translate-y-0.5 hover:border-[var(--primary)] hover:bg-[var(--surface)]/80",
+                    "group flex items-center justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/75 p-3.5 transition-all hover:-translate-y-0.5 hover:border-[var(--primary)]/80 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/25 dark:hover:bg-white/[0.05]",
                     action.spanFull && "sm:col-span-2"
                   )}
                 >
@@ -443,14 +446,14 @@ export function DashboardView() {
                       className={cn(
                         "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
                         action.accent === "warm"
-                          ? "bg-[var(--warm)]/40 text-[var(--warm-foreground)] dark:text-[#ffd9cb]"
-                          : "bg-[var(--primary)]/25 text-[var(--primary-deep)]"
+                          ? "bg-[var(--warm)]/35 text-[var(--warm-foreground)] dark:bg-[#f5b69e]/15 dark:text-[#f5b69e]"
+                          : "bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]"
                       )}
                     >
                       <Icon className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                      <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                         {action.title}
                       </p>
                       <p className="truncate text-xs text-[var(--muted-foreground)]">
@@ -492,7 +495,7 @@ export function DashboardView() {
               <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)]/35 p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h4 className="font-[family-name:var(--font-jakarta)] text-sm font-bold text-[var(--foreground)]">
+                    <h4 className="font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                       Start in 3 Simple Steps
                     </h4>
                     <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
@@ -509,33 +512,33 @@ export function DashboardView() {
                 </div>
 
                 <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-                    <span className="font-mono text-[10px] font-bold text-[var(--primary-deep)]">
+                  <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[#2563eb] dark:text-[#8db9f0]">
                       01 · UPLOAD
                     </span>
-                    <p className="mt-1 text-xs font-semibold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
                       PDF, Word, or Excel
                     </p>
                     <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
                       Max 20 MB secure upload
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-                    <span className="font-mono text-[10px] font-bold text-[var(--primary-deep)]">
+                  <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[#2563eb] dark:text-[#8db9f0]">
                       02 · INDEX
                     </span>
-                    <p className="mt-1 text-xs font-semibold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
                       Auto Vector Chunking
                     </p>
                     <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
                       pgvector + Hybrid Search
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
-                    <span className="font-mono text-[10px] font-bold text-[var(--warm-foreground)] dark:text-[var(--warm)]">
+                  <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                    <span className="font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[#9a3412] dark:text-[#f5b69e]">
                       03 · ASK AI
                     </span>
-                    <p className="mt-1 text-xs font-semibold text-[var(--foreground)]">
+                    <p className="mt-1 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
                       Cited Answers
                     </p>
                     <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
@@ -552,17 +555,17 @@ export function DashboardView() {
                     <Link
                       key={doc.id}
                       href="/documents"
-                      className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 px-4 py-3 transition-all hover:border-[var(--primary)] hover:bg-[var(--surface)]/55"
+                      className="group flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/70 px-4 py-3 transition-all hover:border-[var(--primary)]/80 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/25 dark:hover:bg-white/[0.05]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--primary-deep)]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                           <Icon className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[var(--foreground)] group-hover:text-[var(--primary-deep)]">
+                          <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] group-hover:text-[#2563eb] dark:text-white dark:group-hover:text-[#8db9f0]">
                             {doc.title}
                           </p>
-                          <p className="truncate font-mono text-[11px] text-[var(--muted-foreground)]">
+                          <p className="truncate font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
                             {doc.filename} · {formatBytes(doc.file_size)}
                           </p>
                         </div>
@@ -606,16 +609,16 @@ export function DashboardView() {
                 {recentActivity.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/40 p-3.5"
+                    className="flex items-start gap-3 rounded-2xl border border-[var(--border)]/80 bg-white/70 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]"
                   >
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
+                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                       <UserCheck className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-[var(--foreground)]">
+                      <p className="text-sm font-medium text-[var(--foreground)] dark:text-white/90">
                         {item.description}
                       </p>
-                      <div className="mt-1 flex items-center gap-2 font-mono text-[11px] text-[var(--muted-foreground)]">
+                      <div className="mt-1 flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
                         <span>{item.action}</span>
                         <span>·</span>
                         <span>{formatRelativeTime(item.created_at)}</span>

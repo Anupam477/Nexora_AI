@@ -102,7 +102,7 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
   };
 
   return (
-    <Card tinted>
+    <Card tinted withGrid>
       <CardContent className="space-y-4 pt-6">
         <div
           onDragOver={(e) => {
@@ -112,17 +112,17 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           className={cn(
-            "flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all sm:p-8",
+            "flex flex-col items-center justify-center rounded-3xl border-2 border-dashed p-6 text-center transition-all sm:p-8",
             dragging
               ? "border-[var(--primary)] bg-[var(--primary)]/15 scale-[1.005]"
-              : "border-[var(--border)] bg-[var(--card)]/80 hover:border-[var(--primary)]/70"
+              : "border-[var(--border)] bg-white/75 hover:border-[var(--primary)]/70 dark:border-white/[0.14] dark:bg-white/[0.025] dark:hover:border-white/30"
           )}
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
             <UploadCloud className="h-6 w-6" />
           </div>
 
-          <h2 className="mt-3 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
+          <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
             Drag & drop your document here
           </h2>
           <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
@@ -130,15 +130,15 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <Badge variant="surface" className="font-mono text-[10px]">
-              <FileText className="h-3 w-3 text-[var(--primary-deep)]" />
+            <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+              <FileText className="h-3 w-3 text-[#2563eb] dark:text-[#8db9f0]" />
               .PDF
             </Badge>
-            <Badge variant="surface" className="font-mono text-[10px]">
-              <FileText className="h-3 w-3 text-[var(--primary-deep)]" />
+            <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+              <FileText className="h-3 w-3 text-[#2563eb] dark:text-[#8db9f0]" />
               .DOCX
             </Badge>
-            <Badge variant="warm" className="font-mono text-[10px]">
+            <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10px]">
               <FileSpreadsheet className="h-3 w-3" />
               .XLSX
             </Badge>
@@ -166,7 +166,7 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
         </div>
 
         {selectedFile ? (
-          <div className="space-y-3 rounded-2xl border border-[var(--primary)]/60 bg-[var(--card)] p-4">
+          <div className="space-y-3 rounded-2xl border border-[var(--primary)]/60 bg-white/90 p-4 dark:border-[#8db9f0]/35 dark:bg-white/[0.04]">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-[var(--foreground)]">
