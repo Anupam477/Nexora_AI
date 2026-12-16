@@ -1,5 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Bitcount_Grid_Double,
+  Inter,
+  JetBrains_Mono,
+  Outfit,
+  Plus_Jakarta_Sans,
+  Ubuntu,
+} from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { PwaManager } from "@/components/pwa/pwa-manager";
@@ -13,6 +20,23 @@ const inter = Inter({
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
+  subsets: ["latin"],
+});
+
+const bitcountGrid = Bitcount_Grid_Double({
+  variable: "--font-bitcount",
+  subsets: ["latin"],
+});
+
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+});
+
+const ubuntu = Ubuntu({
+  weight: ["300", "400", "500", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-ubuntu",
   subsets: ["latin"],
 });
 
@@ -63,7 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${plusJakarta.variable} ${bitcountGrid.variable} ${outfit.variable} ${ubuntu.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground overflow-x-hidden">
         <ThemeProvider>

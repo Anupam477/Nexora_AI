@@ -11,9 +11,9 @@
   3. #F5B69E (Warm Peach)     — Tertiary warm accent, badges & highlights
 */
 :root {
-  --background: #f7f7fc;
+  --background: #f8fafe;
   --foreground: #0f172a;
-  --muted: #ecebf8;
+  --muted: #eceef9;
   --muted-foreground: #475569;
 
   --card: #ffffff;
@@ -30,7 +30,7 @@
   --warm-hover: #efa386;
   --warm-foreground: #5b2310;
 
-  --border: #dcdaf0;
+  --border: #dce2f2;
   --ring: #8db9f0;
 
   --success-bg: #dcfce7;
@@ -40,26 +40,26 @@
 }
 
 .dark {
-  --background: #0b0f1a;
-  --foreground: #e9e8f8;
-  --muted: #161d30;
-  --muted-foreground: #9ba8c7;
+  --background: #020307;
+  --foreground: #f1f5f9;
+  --muted: #101420;
+  --muted-foreground: #94a3b8;
 
-  --card: #111827;
-  --card-foreground: #e9e8f8;
-  --surface: #1a2236;
-  --surface-foreground: #e9e8f8;
+  --card: #0b0e16;
+  --card-foreground: #f1f5f9;
+  --surface: #131826;
+  --surface-foreground: #e2e8f0;
 
   --primary: #8db9f0;
   --primary-hover: #a2c6f4;
   --primary-deep: #8db9f0;
-  --primary-foreground: #081226;
+  --primary-foreground: #06101f;
 
   --warm: #f5b69e;
   --warm-hover: #f8c6b3;
   --warm-foreground: #3a1408;
 
-  --border: #25304a;
+  --border: #1e263b;
   --ring: #8db9f0;
 
   --success-bg: #052e16;
@@ -89,6 +89,9 @@
   --font-sans: var(--font-inter);
   --font-display: var(--font-jakarta);
   --font-mono: var(--font-jetbrains);
+  --font-bitcount: var(--font-bitcount);
+  --font-outfit: var(--font-outfit);
+  --font-ubuntu: var(--font-ubuntu);
 }
 
 html {
@@ -98,7 +101,7 @@ html {
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ubuntu), var(--font-inter), system-ui, -apple-system, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -139,4 +142,28 @@ body {
 
 .animate-nexora-float {
   animation: nexora-float 6s ease-in-out infinite;
+}
+
+/* Dialedweb-inspired masked studio grids & fade-masked KPI typography */
+.studio-hero-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+}
+
+.studio-card-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--border) 42%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--border) 42%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: radial-gradient(circle at 50% 40%, #000 10%, transparent 90%);
+  mask-image: radial-gradient(circle at 50% 40%, #000 10%, transparent 90%);
+}
+
+.studio-numeral-fade {
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
 }

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Generate a compact standalone server for production Docker deployments.
   output: "standalone",
+  devIndicators: false,
   poweredByHeader: false,
   compress: true,
   turbopack: {
