@@ -15,13 +15,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         type={type}
         aria-invalid={hasError || undefined}
         className={cn(
-          "flex h-10 w-full rounded-xl border bg-[var(--card)] px-3.5 py-2 text-sm text-[var(--foreground)] shadow-2xs transition-colors",
+          "flex h-10 w-full rounded-xl border bg-white/90 px-3.5 py-2 font-[family-name:var(--font-ubuntu)] text-sm text-[var(--foreground)] shadow-2xs backdrop-blur-sm transition-all",
+          "dark:bg-white/[0.035] dark:text-white",
           "placeholder:text-[var(--muted-foreground)]/80",
-          "focus-visible:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/45",
+          "focus-visible:border-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/35",
           "disabled:cursor-not-allowed disabled:opacity-55",
           hasError
             ? "border-[var(--danger-fg)] focus-visible:ring-[var(--danger-fg)]/30"
-            : "border-[var(--border)]",
+            : "border-[var(--border)] dark:border-white/[0.11]",
           className
         )}
         {...props}
@@ -45,7 +46,7 @@ export function FormField({ id, label, hint, error, children }: FormFieldProps) 
     <div className="space-y-1.5">
       <label
         htmlFor={id}
-        className="block text-xs font-semibold tracking-wide text-[var(--foreground)]"
+        className="block font-[family-name:var(--font-outfit)] text-xs font-semibold tracking-wide text-[var(--foreground)] dark:text-white/90"
       >
         {label}
       </label>

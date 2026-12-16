@@ -3,22 +3,38 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Secondary Lavender Mist (#E9E8F8) tinted surface option */
+  /** Secondary Lavender Mist / radial Studio tinted surface option */
   tinted?: boolean;
+  /** Subtle architectural hairline grid background inside the card */
+  withGrid?: boolean;
 }
 
-export function Card({ className, tinted = false, ...props }: CardProps) {
+export function Card({
+  className,
+  tinted = false,
+  withGrid = false,
+  children,
+  ...props
+}: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl border border-[var(--border)] shadow-xs transition-colors",
+        "relative overflow-hidden rounded-[24px] border transition-all duration-300",
         tinted
-          ? "bg-[var(--surface)]/75 text-[var(--surface-foreground)]"
-          : "bg-[var(--card)] text-[var(--card-foreground)]",
+          ? "border-[var(--border)]/90 bg-gradient-to-br from-white via-[#f2f4fc] to-[#e9e8f8]/75 text-[var(--surface-foreground)] shadow-[0_14px_38px_-22px_rgba(37,79,141,0.16),inset_0_1px_1px_rgba(255,255,255,0.95)] dark:border-white/[0.1] dark:bg-[radial-gradient(85%_120%_at_20%_0%,rgba(141,185,240,0.12),rgba(11,14,22,0.88)_60%,rgba(245,182,158,0.06)_100%)] dark:text-[var(--foreground)] dark:shadow-[inset_0_0_26px_rgba(255,255,255,0.045)]"
+          : "border-[var(--border)]/85 bg-white/92 text-[var(--card-foreground)] shadow-[0_14px_38px_-22px_rgba(37,79,141,0.14),inset_0_1px_1px_rgba(255,255,255,0.9)] backdrop-blur-md dark:border-white/[0.09] dark:bg-white/[0.025] dark:shadow-[inset_0_0_24px_rgba(255,255,255,0.04)]",
         className
       )}
       {...props}
-    />
+    >
+      {withGrid ? (
+        <div
+          aria-hidden="true"
+          className="studio-card-grid pointer-events-none absolute inset-0 opacity-70"
+        />
+      ) : null}
+      <div className="relative z-10 h-full">{children}</div>
+    </div>
   );
 }
 
@@ -41,7 +57,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "font-[family-name:var(--font-jakarta)] text-base font-semibold tracking-tight text-[var(--foreground)]",
+        "font-[family-name:var(--font-outfit)] text-[17px] font-bold tracking-tight text-[var(--foreground)] dark:text-white",
         className
       )}
       {...props}
@@ -55,7 +71,10 @@ export function CardDescription({
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-sm text-[var(--muted-foreground)]", className)}
+      className={cn(
+        "font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)] dark:text-white/65",
+        className
+      )}
       {...props}
     />
   );
@@ -75,7 +94,7 @@ export function CardFooter({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 border-t border-[var(--border)] px-5 py-4 sm:px-6",
+        "flex items-center gap-3 border-t border-[var(--border)]/80 px-5 py-4 sm:px-6 dark:border-white/[0.08]",
         className
       )}
       {...props}

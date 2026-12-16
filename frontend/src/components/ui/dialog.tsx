@@ -15,7 +15,7 @@ interface DialogProps {
 }
 
 /**
- * Accessible modal dialog that closes cleanly on Escape key or backdrop click.
+ * Accessible frosted Studio modal dialog closing cleanly on Escape or backdrop click.
  */
 export function Dialog({
   open,
@@ -49,13 +49,14 @@ export function Dialog({
     >
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
         aria-hidden="true"
       />
 
       <div
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-xl sm:p-6",
+          "relative z-10 w-full max-w-lg rounded-[28px] border border-[var(--border)] bg-white/95 p-5 shadow-2xl backdrop-blur-2xl sm:p-6",
+          "dark:border-white/[0.12] dark:bg-[#0b0e16]/95 dark:shadow-[0_28px_72px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.1)]",
           className
         )}
       >
@@ -63,12 +64,12 @@ export function Dialog({
           <div>
             <h2
               id="nexora-dialog-title"
-              className="font-[family-name:var(--font-jakarta)] text-lg font-semibold text-[var(--foreground)]"
+              className="font-[family-name:var(--font-outfit)] text-lg font-bold tracking-tight text-[var(--foreground)] dark:text-white"
             >
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+              <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)] dark:text-white/65">
                 {description}
               </p>
             ) : null}
@@ -78,7 +79,7 @@ export function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--foreground)]"
+            className="rounded-full border border-transparent p-1.5 text-[var(--muted-foreground)] transition-colors hover:border-[var(--border)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] dark:hover:border-white/15 dark:hover:bg-white/[0.06] dark:hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

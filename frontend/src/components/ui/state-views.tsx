@@ -52,7 +52,7 @@ export function EmptyState({
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
           <Icon className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
+        <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[var(--foreground)] dark:text-white">
           {title}
         </h3>
         <p className="mt-1.5 max-w-md text-sm text-[var(--muted-foreground)]">
@@ -86,7 +86,7 @@ export function ErrorState({
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+            <h3 className="font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
               {title}
             </h3>
             <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
