@@ -483,16 +483,16 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-[calc(100dvh-10.25rem)] min-h-[520px] overflow-hidden rounded-3xl border border-[var(--border)]/85 bg-[var(--card)]/95 shadow-sm backdrop-blur-sm">
+      <div className="flex h-[calc(100dvh-10.25rem)] min-h-[520px] overflow-hidden rounded-[28px] border border-[var(--border)]/90 bg-white/90 shadow-[0_20px_50px_-24px_rgba(37,79,141,0.18),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#090b11]/88 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.88),inset_0_0_28px_rgba(255,255,255,0.035)]">
         {/* Left Pane: Desktop Conversations Sidebar */}
-        <aside className="hidden w-64 min-h-0 shrink-0 border-r border-[var(--border)]/75 bg-[var(--surface)]/25 md:flex md:flex-col">
+        <aside className="hidden w-64 min-h-0 shrink-0 border-r border-[var(--border)]/75 bg-[var(--surface)]/30 md:flex md:flex-col dark:border-white/[0.08] dark:bg-white/[0.015]">
           {renderThreadsList("desktop")}
         </aside>
 
         {/* Center Pane: Conversation & Composer */}
         <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Chat Top Header */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/75 bg-[var(--card)]/85 px-4 py-2.5 backdrop-blur-sm">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/75 bg-white/70 px-4 py-2.5 backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.02]">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <Button
                 type="button"
@@ -505,11 +505,11 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 Chats
               </Button>
               <div className="flex min-w-0 items-center gap-2">
-                <h2 className="truncate font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+                <h2 className="truncate font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                   {activeTitle}
                 </h2>
                 {messages.length > 0 ? (
-                  <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted-foreground)] sm:inline-block">
+                  <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-2 py-0.5 font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] sm:inline-block dark:bg-white/[0.06] dark:text-white/65">
                     {messages.length} msgs
                   </span>
                 ) : null}
@@ -520,9 +520,9 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => setScopeOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/65 px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white/80 px-3 py-1.5 font-[family-name:var(--font-outfit)] text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white/85 dark:hover:border-white/25 cursor-pointer"
               >
-                <Filter className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
+                <Filter className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                 <span>{scopeLabel}</span>
               </button>
 
@@ -561,11 +561,11 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   <Sparkles className="h-7 w-7" />
                 </motion.div>
 
-                <Badge variant="primary" className="mt-4 font-mono text-[10px]">
+                <Badge variant="primary" className="mt-4 font-[family-name:var(--font-bitcount)] text-[10px]">
                   {indexedDocs.length} Indexed Document(s) Ready
                 </Badge>
 
-                <h3 className="mt-3 font-[family-name:var(--font-jakarta)] text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl">
+                <h3 className="mt-3 font-[family-name:var(--font-outfit)] text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl dark:text-white">
                   Ask Nexora AI Anything in Your Docs
                 </h3>
                 <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
@@ -599,16 +599,16 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                           whileHover={{ y: -2 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={() => void handleSendQuestion(item.prompt)}
-                          className="group flex flex-col justify-between rounded-2xl border border-[var(--border)]/85 bg-[var(--surface)]/45 p-3.5 text-left transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)]/80 cursor-pointer"
+                          className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 text-left transition-all hover:border-[var(--primary)]/80 dark:border-white/[0.09] dark:bg-white/[0.03] dark:hover:border-white/25 dark:hover:bg-white/[0.05] cursor-pointer"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
-                              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--card)] text-[var(--primary-deep)] shadow-xs">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] shadow-xs dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                                 <PromptIcon className="h-3.5 w-3.5" />
                               </span>
                               <ArrowRight className="h-3.5 w-3.5 text-[var(--muted-foreground)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
                             </div>
-                            <p className="mt-2.5 text-xs font-semibold text-[var(--foreground)]">
+                            <p className="mt-2.5 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
                               {item.label}
                             </p>
                             <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted-foreground)]">
@@ -671,14 +671,14 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
             {error ? <AlertBanner message={error} className="mb-2 px-3.5 py-2.5" /> : null}
           </div>
 
-          {/* Floating Glassmorphic Composer Dock */}
+          {/* Floating Frosted Glass Composer Dock */}
           <div className="shrink-0 px-4 pb-3.5 pt-1 sm:px-6 sm:pb-4">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void handleSendQuestion();
               }}
-              className="mx-auto max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--background)]/85 p-2.5 shadow-sm backdrop-blur-md transition-all focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20"
+              className="mx-auto max-w-3xl rounded-3xl border border-[var(--border)]/90 bg-white/85 p-3 shadow-sm backdrop-blur-xl transition-all focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20 dark:border-white/[0.11] dark:bg-white/[0.035] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
             >
               <textarea
                 ref={textareaRef}
@@ -693,25 +693,25 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 }}
                 placeholder="Ask a question about your uploaded documents..."
                 aria-label="Ask AI question"
-                className="max-h-[140px] min-h-[38px] w-full resize-none bg-transparent px-1.5 py-1 text-sm leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
+                className="max-h-[140px] min-h-[38px] w-full resize-none bg-transparent px-1.5 py-1 font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none dark:text-white"
               />
 
-              <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--border)]/50 pt-2">
+              <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--border)]/50 pt-2 dark:border-white/[0.08]">
                 <div className="flex items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
                   <button
                     type="button"
                     onClick={() => setScopeOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface)]/75 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--foreground)] hover:bg-[var(--surface)] cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)]/75 bg-[var(--surface)]/75 px-2.5 py-0.5 font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[var(--foreground)] hover:bg-[var(--surface)] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-white/85 cursor-pointer"
                   >
-                    <Filter className="h-2.5 w-2.5 text-[var(--primary-deep)]" />
+                    <Filter className="h-2.5 w-2.5 text-[#2563eb] dark:text-[#8db9f0]" />
                     {scopeLabel}
                   </button>
                   <span className="hidden sm:inline">
-                    <kbd className="rounded border border-[var(--border)] px-1 font-mono text-[10px]">
+                    <kbd className="rounded-full border border-[var(--border)] px-1.5 font-[family-name:var(--font-bitcount)] text-[9.5px] dark:border-white/15">
                       Enter
                     </kbd>{" "}
                     to send ·{" "}
-                    <kbd className="rounded border border-[var(--border)] px-1 font-mono text-[10px]">
+                    <kbd className="rounded-full border border-[var(--border)] px-1.5 font-[family-name:var(--font-bitcount)] text-[9.5px] dark:border-white/15">
                       Shift+Enter
                     </kbd>{" "}
                     newline
@@ -725,8 +725,8 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   disabled={sending || question.trim().length < 2}
                   aria-label="Send question"
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-colors cursor-pointer",
-                    "bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]",
+                    "inline-flex h-8 items-center gap-1.5 rounded-full px-4 font-[family-name:var(--font-outfit)] text-xs font-semibold transition-all cursor-pointer",
+                    "bg-slate-900 text-white hover:bg-slate-800 dark:bg-gradient-to-r dark:from-[#8db9f0] dark:to-[#e9e8f8] dark:text-slate-950",
                     "disabled:cursor-not-allowed disabled:opacity-45"
                   )}
                 >
@@ -739,7 +739,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         </section>
 
         {/* Right Pane: Desktop Source Inspector */}
-        <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)]/75 bg-[var(--surface)]/25 xl:flex xl:flex-col">
+        <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)]/75 bg-[var(--surface)]/30 xl:flex xl:flex-col dark:border-white/[0.08] dark:bg-white/[0.015]">
           <SourceInspectorPanel
             citations={activeCitations}
             selectedLabel={selectedCitationLabel}

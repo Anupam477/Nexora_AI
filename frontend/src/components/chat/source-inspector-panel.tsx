@@ -60,11 +60,11 @@ export function SourceInspectorPanel({
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--primary)]/15 text-[var(--primary-deep)]">
             <BookOpenCheck className="h-3.5 w-3.5" />
           </span>
-          <h3 className="font-[family-name:var(--font-jakarta)] text-xs font-semibold tracking-wide text-[var(--foreground)] uppercase">
+          <h3 className="font-[family-name:var(--font-bitcount)] text-[11px] font-medium tracking-wider text-[var(--foreground)] uppercase dark:text-white">
             Source Inspector
           </h3>
         </div>
-        <Badge variant="surface" className="font-mono text-[10px]">
+        <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
           {citations.length} {citations.length === 1 ? "Source" : "Sources"}
         </Badge>
       </div>
@@ -111,8 +111,8 @@ export function SourceInspectorPanel({
                 className={cn(
                   "rounded-2xl border p-3.5 transition-all",
                   active
-                    ? "border-[var(--primary)] bg-[var(--primary)]/10 shadow-xs ring-1 ring-[var(--primary)]/25"
-                    : "border-[var(--border)]/80 bg-[var(--card)] hover:border-[var(--primary)]/55"
+                    ? "border-[var(--primary)] bg-[#8db9f0]/12 shadow-xs ring-1 ring-[var(--primary)]/25 dark:border-[#8db9f0]/50 dark:bg-[#8db9f0]/10"
+                    : "border-[var(--border)]/80 bg-white/80 hover:border-[var(--primary)]/55 dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/25"
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -172,7 +172,7 @@ export function SourceInspectorPanel({
                 </div>
 
                 {/* Clean Excerpt Reader Box */}
-                <div className="mt-2.5 rounded-xl border border-[var(--border)]/60 bg-[var(--background)]/65 p-2.5">
+                <div className="mt-2.5 rounded-xl border border-[var(--border)]/60 bg-[var(--background)]/65 p-2.5 dark:border-white/[0.07] dark:bg-black/30">
                   <p className="text-[11.5px] leading-relaxed text-[var(--muted-foreground)]">
                     {displayedExcerpt}
                   </p>

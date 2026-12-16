@@ -32,18 +32,18 @@ export function HealthStatusCard() {
   return (
     <section
       aria-label="System Health Monitor"
-      className="rounded-3xl border border-[var(--border)] bg-[var(--card)]/95 p-6 shadow-xs backdrop-blur-sm sm:p-8"
+      className="rounded-[26px] border border-[var(--border)]/85 bg-white/90 p-6 shadow-xs backdrop-blur-xl sm:p-8 dark:border-white/[0.09] dark:bg-white/[0.025] dark:shadow-[inset_0_0_24px_rgba(255,255,255,0.04)]"
     >
-      <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--border)]/80 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08]">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
             <Activity className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-semibold text-[var(--foreground)]">
+            <h2 className="font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
               Live Environment Diagnostics
             </h2>
-            <p className="text-sm text-[var(--muted-foreground)]">
+            <p className="text-sm text-[var(--muted-foreground)] dark:text-white/65">
               Real-time check between Next.js Frontend, FastAPI Backend & PostgreSQL
             </p>
           </div>
@@ -54,8 +54,8 @@ export function HealthStatusCard() {
           onClick={retry}
           disabled={loading}
           className={cn(
-            "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all cursor-pointer",
-            "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-xs hover:bg-[var(--primary-hover)] active:scale-[0.99]",
+            "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 font-[family-name:var(--font-outfit)] text-sm font-semibold transition-all cursor-pointer",
+            "bg-slate-900 text-white shadow-xs hover:bg-slate-800 dark:bg-gradient-to-r dark:from-[#8db9f0] dark:to-[#e9e8f8] dark:text-slate-950 active:scale-[0.98]",
             "disabled:cursor-not-allowed disabled:opacity-70"
           )}
         >
@@ -79,27 +79,27 @@ export function HealthStatusCard() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {/* Card 1: FastAPI Backend */}
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4">
+        <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              <Server className="h-4 w-4 text-[var(--primary-deep)]" />
+            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+              <Server className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
               Backend API
             </span>
             <StatusPill ok={backendOnline} loading={loading} okText="Online" failText="Offline" />
           </div>
-          <p className="mt-3 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
+          <p className="mt-3 font-[family-name:var(--font-outfit)] text-base font-bold text-[var(--foreground)] dark:text-white">
             {data ? `${data.app_name} v${data.version}` : "FastAPI (Port 8000)"}
           </p>
-          <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
+          <p className="mt-1 font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
             GET /api/v1/health
           </p>
         </div>
 
         {/* Card 2: PostgreSQL + pgvector */}
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4">
+        <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              <Database className="h-4 w-4 text-[var(--primary-deep)]" />
+            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+              <Database className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
               PostgreSQL + pgvector
             </span>
             <StatusPill
@@ -109,7 +109,7 @@ export function HealthStatusCard() {
               failText={dbConnected ? "No Vector" : "Pending"}
             />
           </div>
-          <p className="mt-3 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
+          <p className="mt-3 font-[family-name:var(--font-outfit)] text-base font-bold text-[var(--foreground)] dark:text-white">
             {dbConnected
               ? pgvectorReady
                 ? "Connected & Vector Ready"
@@ -122,9 +122,9 @@ export function HealthStatusCard() {
         </div>
 
         {/* Card 3: Gemini AI Config */}
-        <div className="rounded-2xl border border-[var(--warm)]/45 bg-[var(--warm)]/15 p-4">
+        <div className="rounded-2xl border border-[var(--warm)]/45 bg-[var(--warm)]/15 p-4 dark:border-[#f5b69e]/25 dark:bg-[#f5b69e]/[0.06]">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
               <Sparkles className="h-4 w-4 text-[var(--warm-foreground)] dark:text-[var(--warm)]" />
               Gemini AI Key
             </span>
@@ -135,7 +135,7 @@ export function HealthStatusCard() {
               failText="Missing Key"
             />
           </div>
-          <p className="mt-3 font-[family-name:var(--font-jakarta)] text-base font-semibold text-[var(--foreground)]">
+          <p className="mt-3 font-[family-name:var(--font-outfit)] text-base font-bold text-[var(--foreground)] dark:text-white">
             {data?.gemini_configured ? "API Key Detected" : "Gemini API Key Required"}
           </p>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">

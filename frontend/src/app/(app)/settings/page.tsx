@@ -78,7 +78,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       {user ? (
-        <Card>
+        <Card withGrid>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Account Profile & Preferences</CardTitle>
@@ -99,35 +99,35 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted-foreground)]">
-                  <User className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
+              <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+                  <User className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                   Display Name
                 </span>
-                <p className="mt-1.5 text-sm font-semibold text-[var(--foreground)]">
+                <p className="mt-1.5 font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                   {user.full_name}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted-foreground)]">
-                  <Mail className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
+              <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+                  <Mail className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                   Email Address
                 </span>
-                <p className="mt-1.5 truncate text-sm font-semibold text-[var(--foreground)]">
+                <p className="mt-1.5 truncate font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                   {user.email}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/45 p-4">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--muted-foreground)]">
-                  <Shield className="h-3.5 w-3.5 text-[var(--primary-deep)]" />
+              <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+                  <Shield className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                   Workspace Role
                 </span>
                 <div className="mt-1.5 flex items-center gap-2">
                   <Badge
                     variant={user.role === "admin" ? "warm" : "primary"}
-                    className="font-mono text-xs uppercase"
+                    className="font-[family-name:var(--font-bitcount)] text-xs uppercase"
                   >
                     {user.role}
                   </Badge>
@@ -183,7 +183,7 @@ export default function SettingsPage() {
             onClick={() => setTheme("light")}
           >
             <Sun className="h-4 w-4" />
-            Light Mode (Lavender Mist)
+            Light Studio
           </Button>
           <Button
             type="button"
@@ -191,7 +191,7 @@ export default function SettingsPage() {
             onClick={() => setTheme("dark")}
           >
             <Moon className="h-4 w-4" />
-            Dark Mode (Midnight Slate)
+            Dark Studio
           </Button>
           <Link
             href="/ui-kit"
@@ -203,10 +203,10 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card tinted>
+      <Card tinted withGrid>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Smartphone className="h-4 w-4 text-[var(--primary-deep)]" />
+            <Smartphone className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
             <CardTitle>Installable Mobile & Desktop App (PWA)</CardTitle>
           </div>
           <CardDescription>
@@ -214,22 +214,22 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 text-xs text-[var(--muted-foreground)] sm:grid-cols-3">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-            <p className="font-semibold text-[var(--foreground)]">Desktop (Chrome / Edge)</p>
+          <div className="rounded-2xl border border-[var(--border)]/80 bg-white/85 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <p className="font-[family-name:var(--font-outfit)] font-bold text-[var(--foreground)] dark:text-white">Desktop (Chrome / Edge)</p>
             <p className="mt-1">
               Click the Install icon in the browser address bar or choose Install App in the
               prompt below.
             </p>
           </div>
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-            <p className="font-semibold text-[var(--foreground)]">Android (Chrome)</p>
+          <div className="rounded-2xl border border-[var(--border)]/80 bg-white/85 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <p className="font-[family-name:var(--font-outfit)] font-bold text-[var(--foreground)] dark:text-white">Android (Chrome)</p>
             <p className="mt-1">
               Open the browser menu (⋮) and select &ldquo;Install app&rdquo; or &ldquo;Add
               to Home screen&rdquo;.
             </p>
           </div>
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
-            <p className="font-semibold text-[var(--foreground)]">iPhone / iPad (Safari)</p>
+          <div className="rounded-2xl border border-[var(--border)]/80 bg-white/85 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
+            <p className="font-[family-name:var(--font-outfit)] font-bold text-[var(--foreground)] dark:text-white">iPhone / iPad (Safari)</p>
             <p className="mt-1">
               Tap the Safari Share button and choose &ldquo;Add to Home Screen&rdquo;.
             </p>

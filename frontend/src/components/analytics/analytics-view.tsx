@@ -77,17 +77,17 @@ export function AnalyticsView() {
   return (
     <div className="space-y-6">
       {/* Top Toolbar */}
-      <Card tinted>
+      <Card tinted withGrid>
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <Badge variant="primary" className="mb-2">
+            <Badge variant="primary" className="mb-2 font-[family-name:var(--font-bitcount)] text-[10px] tracking-wider uppercase">
               <BarChart3 className="h-3.5 w-3.5" />
               Real-Time Usage & AI Performance
             </Badge>
-            <h2 className="font-[family-name:var(--font-jakarta)] text-xl font-bold text-[var(--foreground)] sm:text-2xl">
+            <h2 className="font-[family-name:var(--font-outfit)] text-xl font-bold text-[var(--foreground)] sm:text-2xl dark:text-white">
               Workspace Observability
             </h2>
-            <p className="text-sm text-[var(--muted-foreground)]">
+            <p className="font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)] dark:text-white/65">
               Query volume, AI grounding accuracy, response latency, and top cited
               knowledge files.
             </p>
@@ -124,14 +124,14 @@ export function AnalyticsView() {
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Total AI Queries
               </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                 <MessageSquare className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+            <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.total_queries}
             </p>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -143,14 +143,14 @@ export function AnalyticsView() {
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Grounding Rate
               </span>
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+            <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.grounding_rate_pct}%
             </p>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -162,17 +162,17 @@ export function AnalyticsView() {
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 AI Latency
               </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm)]/35 text-[var(--warm-foreground)] dark:text-[#ffd9cb]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm)]/30 text-[var(--warm-foreground)] dark:bg-[#f5b69e]/15 dark:text-[#f5b69e]">
                 <Gauge className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+            <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.avg_latency_ms} ms
             </p>
-            <p className="mt-1 font-mono text-xs text-[var(--muted-foreground)]">
+            <p className="mt-1 font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
               P95 latency: {data.p95_latency_ms} ms
             </p>
           </CardContent>
@@ -181,14 +181,14 @@ export function AnalyticsView() {
         <Card>
           <CardContent className="pt-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Vector Knowledge
               </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--primary-deep)]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[#2563eb] dark:bg-white/[0.06] dark:text-[#8db9f0]">
                 <Database className="h-4 w-4" />
               </div>
             </div>
-            <p className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
+            <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.total_chunks}
             </p>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -221,7 +221,7 @@ export function AnalyticsView() {
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="flex h-48 items-end gap-1.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/35 px-3 pt-6 pb-3 sm:gap-2">
+            <div className="flex h-48 items-end gap-1.5 rounded-2xl border border-[var(--border)]/80 bg-[var(--surface)]/30 px-3 pt-6 pb-3 sm:gap-2 dark:border-white/[0.08] dark:bg-black/25">
               {data.daily_usage.map((point) => {
                 const qHeight = Math.round((point.queries / maxDailyActivity) * 100);
                 const uHeight = Math.round((point.uploads / maxDailyActivity) * 100);
@@ -264,11 +264,11 @@ export function AnalyticsView() {
             </div>
 
             {selectedDay ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--background)]/75 px-4 py-2.5 text-xs">
-                <span className="font-mono font-semibold text-[var(--foreground)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)]/80 bg-white/75 px-4 py-2.5 text-xs dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <span className="font-[family-name:var(--font-bitcount)] font-medium text-[var(--foreground)] dark:text-white">
                   Date: {selectedDay.date}
                 </span>
-                <div className="flex flex-wrap items-center gap-3 font-mono text-[var(--muted-foreground)]">
+                <div className="flex flex-wrap items-center gap-3 font-[family-name:var(--font-bitcount)] text-[var(--muted-foreground)]">
                   <span>Queries: {selectedDay.queries}</span>
                   <span>Uploads: {selectedDay.uploads}</span>
                   <span>Avg Latency: {selectedDay.avg_latency_ms} ms</span>
@@ -368,23 +368,23 @@ export function AnalyticsView() {
               {data.top_cited_documents.map((doc, idx) => (
                 <div
                   key={doc.document_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/75 px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.025]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <Badge variant="surface" className="font-mono text-xs">
+                    <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-xs">
                       #{idx + 1}
                     </Badge>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                      <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                         {doc.title}
                       </p>
-                      <p className="truncate font-mono text-xs text-[var(--muted-foreground)]">
+                      <p className="truncate font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
                         {doc.filename} · {doc.indexed_chunks} chunks
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="primary" className="font-mono text-xs">
+                    <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-xs">
                       {doc.citation_count} citation(s)
                     </Badge>
                   </div>

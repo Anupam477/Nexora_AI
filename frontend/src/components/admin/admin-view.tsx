@@ -100,7 +100,7 @@ export function AdminView() {
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <h2 className="font-[family-name:var(--font-jakarta)] text-lg font-bold text-[var(--foreground)]">
+            <h2 className="font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
               Admin Access Required
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -201,10 +201,10 @@ export function AdminView() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Card>
             <CardContent className="pt-5">
-              <span className="text-xs font-semibold text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 Users ({overview.active_users} Active)
               </span>
-              <p className="mt-2 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold">
+              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_users}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -215,10 +215,10 @@ export function AdminView() {
 
           <Card>
             <CardContent className="pt-5">
-              <span className="text-xs font-semibold text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 Total Documents
               </span>
-              <p className="mt-2 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold">
+              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_documents}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -229,10 +229,10 @@ export function AdminView() {
 
           <Card>
             <CardContent className="pt-5">
-              <span className="text-xs font-semibold text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 AI Conversations
               </span>
-              <p className="mt-2 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold">
+              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_conversations}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -243,10 +243,10 @@ export function AdminView() {
 
           <Card>
             <CardContent className="pt-5">
-              <span className="text-xs font-semibold text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 Active Share Grants
               </span>
-              <p className="mt-2 font-[family-name:var(--font-jakarta)] text-3xl font-extrabold">
+              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_permissions}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -260,7 +260,7 @@ export function AdminView() {
       {actionError ? <AlertBanner message={actionError} /> : null}
 
       {/* Main Tabbed Console */}
-      <Card>
+      <Card withGrid>
         <CardHeader className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -327,7 +327,7 @@ export function AdminView() {
                 return (
                   <div
                     key={u.id}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 p-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.025] sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -397,7 +397,7 @@ export function AdminView() {
                 {documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 p-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.025] sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -446,7 +446,7 @@ export function AdminView() {
               {permissions.map((perm) => (
                 <div
                   key={perm.permission_id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.025] sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -501,10 +501,10 @@ export function AdminView() {
               id="admin-grant-level"
               value={grantLevel}
               onChange={(e) => setGrantLevel(e.target.value as "viewer" | "editor")}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--foreground)]"
+              className="h-10 w-full rounded-full border border-[var(--border)] bg-white/90 px-3.5 text-sm text-[var(--foreground)] dark:border-white/[0.12] dark:bg-white/[0.04] dark:text-white"
             >
-              <option value="viewer">Viewer (Read & RAG Search)</option>
-              <option value="editor">Editor (Read, Search & Re-index)</option>
+              <option value="viewer" className="dark:bg-[#0b0e16]">Viewer (Read & RAG Search)</option>
+              <option value="editor" className="dark:bg-[#0b0e16]">Editor (Read, Search & Re-index)</option>
             </select>
           </FormField>
 

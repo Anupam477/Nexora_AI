@@ -95,12 +95,12 @@ export function ChatMessageItem({
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-[family-name:var(--font-jakarta)] text-xs font-semibold text-[var(--foreground)]">
+            <span className="font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
               Nexora AI
             </span>
             <Badge
               variant={message.is_grounded ? "success" : "warm"}
-              className="gap-1 px-2 py-0 text-[10px]"
+              className="gap-1 px-2 py-0 font-[family-name:var(--font-bitcount)] text-[9.5px]"
             >
               {message.is_grounded ? (
                 <>
@@ -115,7 +115,7 @@ export function ChatMessageItem({
               )}
             </Badge>
             {message.latency_ms !== null ? (
-              <span className="font-mono text-[10px] text-[var(--muted-foreground)]">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)]">
                 {(message.latency_ms / 1000).toFixed(2)}s
               </span>
             ) : null}
@@ -142,7 +142,7 @@ export function ChatMessageItem({
           </button>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)]/65 bg-[var(--surface)]/40 px-4 py-3.5 text-[var(--foreground)]">
+        <div className="rounded-3xl border border-[var(--border)]/75 bg-white/80 px-4 py-3.5 text-[var(--foreground)] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white/90">
           <ChatMarkdown
             content={message.content}
             validLabels={validLabels}
@@ -150,8 +150,8 @@ export function ChatMessageItem({
           />
 
           {displayCitations.length > 0 ? (
-            <div className="mt-3.5 border-t border-[var(--border)]/60 pt-2.5">
-              <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
+            <div className="mt-3.5 border-t border-[var(--border)]/60 pt-2.5 dark:border-white/[0.08]">
+              <p className="mb-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Verified Sources ({displayCitations.length})
               </p>
               <div className="flex flex-wrap gap-1.5">

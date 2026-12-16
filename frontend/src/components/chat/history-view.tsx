@@ -90,7 +90,7 @@ export function HistoryView() {
 
   return (
     <div className="space-y-6">
-      <Card>
+      <Card withGrid>
         <CardHeader className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -138,7 +138,7 @@ export function HistoryView() {
               {filtered.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)]/65 p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 transition-all hover:border-[var(--primary)]/70 dark:border-white/[0.08] dark:bg-white/[0.025] dark:hover:border-white/25 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     {renamingId === item.id ? (
@@ -164,13 +164,13 @@ export function HistoryView() {
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+                        <h3 className="truncate font-[family-name:var(--font-outfit)] text-[15px] font-bold text-[var(--foreground)] dark:text-white">
                           {item.title}
                         </h3>
-                        <Badge variant="surface" className="font-mono text-[10px]">
+                        <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                           {item.message_count} messages
                         </Badge>
-                        <span className="font-mono text-[11px] text-[var(--muted-foreground)]">
+                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
                           {formatRelativeTime(item.updated_at)}
                         </span>
                       </div>

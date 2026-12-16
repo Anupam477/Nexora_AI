@@ -100,14 +100,14 @@ export default function UiKitPage() {
 
   return (
     <div className="space-y-6">
-      <Card tinted>
+      <Card tinted withGrid>
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
-            <Badge variant="primary">
+            <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px]">
               <Layers className="h-3.5 w-3.5" />
-              Phase 2 Reference · UI Kit
+              Studio Reference · UI Kit
             </Badge>
-            <h2 className="font-[family-name:var(--font-jakarta)] text-2xl font-bold text-[var(--foreground)]">
+            <h2 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-[var(--foreground)] dark:text-white">
               Nexora AI Design System Studio
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -185,39 +185,39 @@ export default function UiKitPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Type className="h-4 w-4 text-[var(--primary-deep)]" />
-              <CardTitle>Typography Scale</CardTitle>
+              <Type className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
+              <CardTitle>Studio 3-Font Typography Scale</CardTitle>
             </div>
             <CardDescription>
-              Plus Jakarta Sans, Inter, and JetBrains Mono font pairing
+              Outfit (Headings &amp; Nav), Ubuntu (Body Copy), and Bitcount Grid Double (KPIs &amp; Telemetry)
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-xl border border-[var(--border)] p-3.5">
-              <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
-                Display · Plus Jakarta Sans
+            <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+                Display &amp; Sections · Outfit
               </span>
-              <p className="mt-1 font-[family-name:var(--font-jakarta)] text-2xl font-bold tracking-tight text-[var(--foreground)]">
+              <p className="mt-1 font-[family-name:var(--font-outfit)] text-2xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
                 Enterprise Knowledge Retrieval
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] p-3.5">
-              <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
-                Body · Inter Regular
+            <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+                Body &amp; Excerpts · Ubuntu
               </span>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
+              <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--muted-foreground)] dark:text-white/70">
                 Ask natural questions over PDF, DOCX, and Excel reports with grounded
                 answers and verifiable page-level citations.
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] p-3.5">
-              <span className="font-mono text-[10px] text-[var(--muted-foreground)] uppercase">
-                Technical · JetBrains Mono
+            <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+                Telemetry &amp; Eyebrows · Bitcount Grid Double
               </span>
-              <p className="mt-1 font-mono text-xs text-[var(--foreground)]">
-                doc_id: q4_revenue.pdf · page: 14 · similarity: 0.91
+              <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--foreground)] dark:text-[#8db9f0]">
+                98.6% GROUNDED · PGVECTOR HNSW · [S1] PAGE 14
               </p>
             </div>
           </CardContent>
@@ -341,9 +341,9 @@ export default function UiKitPage() {
               />
             ) : null}
             {stateMode === "ready" ? (
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/50 p-5">
-                <p className="font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
-                  UI Foundation Ready
+              <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-5 dark:border-white/[0.08] dark:bg-white/[0.025]">
+                <p className="font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
+                  Studio Foundation Ready
                 </p>
                 <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                   Click the buttons above (`Loading`, `Empty`, `Error`) to preview all
