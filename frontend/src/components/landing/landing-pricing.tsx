@@ -1,8 +1,15 @@
-import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+"use client";
 
+import Link from "next/link";
+import { ArrowRight, Check, Layers } from "lucide-react";
+
+import {
+  RollingPillButton,
+  ScrollLuminanceHeading,
+  StudioCard,
+  StudioEyebrow,
+} from "@/components/landing/studio-primitives";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const TIERS = [
@@ -15,7 +22,7 @@ const TIERS = [
     features: [
       "Local PostgreSQL 16 + pgvector HNSW index",
       "PDF, DOCX & Excel document ingestion",
-      "Google Gemini API free-tier compatible",
+      "Passwordless 6-digit Email OTP access",
       "Complete source code & data ownership",
     ],
     ctaLabel: "Open Workspace",
@@ -53,103 +60,101 @@ const TIERS = [
   },
 ];
 
-/** Honest deployment & usage tiers tailored for Nexora AI */
+/** Clean Studio Deployment Tiers tailored cleanly to Nexora AI */
 export function LandingPricing() {
   return (
     <section
       id="tiers"
-      className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
     >
-      <div className="mx-auto max-w-2xl text-center">
-        <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[var(--primary-deep)] uppercase">
-          Deployment Options
-        </p>
-        <h2 className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
-          Start Free Locally, Scale When Needed
-        </h2>
-        <p className="mt-3 text-base text-[var(--muted-foreground)]">
-          Deploy locally with full source ownership or scale cleanly to managed
-          cloud and private VPC infrastructure.
+      <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+        <StudioEyebrow icon={Layers} label="Deployment Editions" />
+        <ScrollLuminanceHeading className="mt-4">
+          Start Locally, Scale Globally
+        </ScrollLuminanceHeading>
+        <p className="mt-3 font-[family-name:var(--font-ubuntu)] text-base text-[var(--muted-foreground)] dark:text-white/65">
+          Deploy on your own infrastructure with Docker or scale smoothly to
+          managed cloud and private VPC environments.
         </p>
       </div>
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-3">
+      <div className="mt-12 grid gap-4 lg:grid-cols-3">
         {TIERS.map((tier) => (
-          <div
+          <StudioCard
             key={tier.name}
+            withGrid={tier.featured}
             className={cn(
-              "flex flex-col rounded-3xl border p-6 transition-all",
-              tier.featured
-                ? "border-[var(--primary)] bg-[var(--surface)]/75 shadow-md"
-                : "border-[var(--border)] bg-[var(--card)] shadow-xs"
+              "flex flex-col p-6 sm:p-7",
+              tier.featured &&
+                "border-[#2563eb]/45 dark:border-[#8db9f0]/40 dark:bg-white/[0.045]"
             )}
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-[family-name:var(--font-jakarta)] text-lg font-bold text-[var(--foreground)]">
-                {tier.name}
-              </h3>
-              <Badge variant={tier.featured ? "primary" : "surface"} className="text-[10px]">
-                {tier.badge}
-              </Badge>
-            </div>
+            <div className="flex h-full flex-col">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
+                  {tier.name}
+                </h3>
+                <Badge
+                  variant={tier.featured ? "primary" : "surface"}
+                  className="font-[family-name:var(--font-outfit)] text-[10px]"
+                >
+                  {tier.badge}
+                </Badge>
+              </div>
 
-            <div className="mt-4 flex items-baseline gap-1.5">
-              <span className="font-[family-name:var(--font-jakarta)] text-3xl font-extrabold text-[var(--foreground)]">
-                {tier.price}
-              </span>
-              {tier.price === "$0" ? (
-                <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                  / open stack
+              <div className="mt-4 flex items-baseline gap-1.5">
+                <span className="font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+                  {tier.price}
                 </span>
-              ) : null}
-            </div>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-              {tier.subtitle}
-            </p>
+                {tier.price === "$0" ? (
+                  <span className="font-[family-name:var(--font-ubuntu)] text-xs font-medium text-[var(--muted-foreground)]">
+                    / open stack
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-xs text-[var(--muted-foreground)] dark:text-white/60">
+                {tier.subtitle}
+              </p>
 
-            <ul className="mt-6 flex-1 space-y-2.5 border-t border-[var(--border)] pt-5">
-              {tier.features.map((feat) => (
-                <li
-                  key={feat}
-                  className="flex items-start gap-2.5 text-sm text-[var(--foreground)]"
-                >
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary-deep)]" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
+              <ul className="mt-6 flex-1 space-y-2.5 border-t border-[var(--border)]/75 pt-5 dark:border-white/10">
+                {tier.features.map((feat) => (
+                  <li
+                    key={feat}
+                    className="flex items-start gap-2.5 font-[family-name:var(--font-ubuntu)] text-sm text-[var(--foreground)] dark:text-white/85"
+                  >
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2563eb] dark:text-[#8db9f0]" />
+                    <span>{feat}</span>
+                  </li>
+                ))}
+              </ul>
 
-            <div className="mt-6">
-              {tier.ctaHref.startsWith("#") ? (
-                <a
-                  href={tier.ctaHref}
-                  className={cn(
-                    buttonVariants({
-                      variant: tier.featured ? "primary" : "outline",
-                      size: "md",
-                    }),
-                    "w-full rounded-full"
-                  )}
-                >
-                  {tier.ctaLabel}
-                </a>
-              ) : (
-                <Link
-                  href={tier.ctaHref}
-                  className={cn(
-                    buttonVariants({
-                      variant: tier.featured ? "primary" : "outline",
-                      size: "md",
-                    }),
-                    "w-full rounded-full"
-                  )}
-                >
-                  {tier.ctaLabel}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
+              <div className="mt-6">
+                {tier.featured ? (
+                  <RollingPillButton
+                    href={tier.ctaHref}
+                    label={tier.ctaLabel}
+                    variant="brand"
+                    className="w-full justify-between"
+                  />
+                ) : tier.ctaHref.startsWith("#") ? (
+                  <a
+                    href={tier.ctaHref}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[var(--border)] bg-white/80 px-5 font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--primary)] dark:border-white/15 dark:bg-white/[0.04] dark:text-white"
+                  >
+                    {tier.ctaLabel}
+                  </a>
+                ) : (
+                  <Link
+                    href={tier.ctaHref}
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-white/80 px-5 font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--primary)] dark:border-white/15 dark:bg-white/[0.04] dark:text-white"
+                  >
+                    <span>{tier.ctaLabel}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
+              </div>
             </div>
-          </div>
+          </StudioCard>
         ))}
       </div>
     </section>

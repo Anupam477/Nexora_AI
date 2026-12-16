@@ -12,6 +12,11 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import {
+  ScrollLuminanceHeading,
+  StudioCard,
+  StudioEyebrow,
+} from "@/components/landing/studio-primitives";
 import { Badge } from "@/components/ui/badge";
 import { LiquidTabs, type LiquidTabOption } from "@/components/ui/liquid-tabs";
 import { cn } from "@/lib/utils";
@@ -102,8 +107,8 @@ const SCENARIO_TABS: LiquidTabOption<string>[] = DEMO_SCENARIOS.map((item) => ({
 }));
 
 /**
- * Clean Editorial Challenge Section paired with a Liquid-Tabbed
- * Interactive RAG & Citation Workbench preview.
+ * Interactive RAG Workbench section featuring Dialedweb-inspired frosted studio cards,
+ * LiquidTabs switching, clickable [S1] source pills, and live excerpt highlight.
  */
 export function LandingChallenge() {
   const [activeId, setActiveId] = useState<string>(DEMO_SCENARIOS[0].id);
@@ -113,69 +118,64 @@ export function LandingChallenge() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section
-        id="challenge"
-        className="border-b border-[var(--border)]/70 bg-[var(--background)]"
-      >
+      <section id="challenge" className="relative py-16 sm:py-24">
         <div
           id="live-preview"
-          className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 sm:px-6 lg:px-8"
         >
-          {/* Editorial Section Heading */}
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="font-mono text-xs font-semibold tracking-[0.18em] text-[var(--primary-deep)] uppercase">
-              Built for Accuracy
-            </p>
-            <h2 className="mt-3 font-[family-name:var(--font-jakarta)] text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">
-              When documents are scattered, answers shouldn&apos;t be guesswork.
-            </h2>
-            <p className="mt-3.5 text-base leading-relaxed text-[var(--muted-foreground)]">
-              Replace manual searching and unverified summaries with one workspace
-              built around traceable source citations.
+          {/* Centered Section Header */}
+          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+            <StudioEyebrow icon={Sparkles} label="Interactive Workbench" />
+            <ScrollLuminanceHeading className="mt-4">
+              Built for Cited Accuracy
+            </ScrollLuminanceHeading>
+            <p className="mt-3.5 font-[family-name:var(--font-ubuntu)] text-base leading-relaxed text-[var(--muted-foreground)] dark:text-white/65">
+              Switch document formats below to inspect how Nexora retrieves chunks,
+              verifies evidence, and cites exact pages or sheets.
             </p>
           </div>
 
-          <div className="mt-14 grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            {/* Left: Crisp Value Pillars */}
+          <div className="mt-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            {/* Left: Studio Value Pillars */}
             <div className="min-w-0 space-y-4 lg:col-span-5">
               {CHALLENGES.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <div
-                    key={item.problem}
-                    className="rounded-2xl border border-[var(--border)]/80 bg-[var(--card)]/90 p-5 shadow-2xs transition-all hover:border-[var(--primary)]/70 hover:shadow-xs"
-                  >
+                  <StudioCard key={item.problem} className="p-5">
                     <div className="flex items-start gap-3.5">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--primary-deep)]">
-                        <Icon className="h-5 w-5" />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--border)]/70 bg-[var(--surface)]/75 text-[#2563eb] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#8db9f0]">
+                        <Icon className="h-4.5 w-4.5" />
                       </div>
                       <div>
-                        <h3 className="font-[family-name:var(--font-jakarta)] text-sm font-bold text-[var(--foreground)]">
+                        <h3 className="font-[family-name:var(--font-outfit)] text-[15px] font-bold text-[var(--foreground)] dark:text-white">
                           {item.problem}
                         </h3>
-                        <p className="mt-1 text-sm leading-relaxed text-[var(--muted-foreground)]">
+                        <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--muted-foreground)] dark:text-white/65">
                           {item.solution}
                         </p>
                       </div>
                     </div>
-                  </div>
+                  </StudioCard>
                 );
               })}
             </div>
 
-            {/* Right: Liquid-Tabbed Interactive Citation Preview */}
+            {/* Right: Liquid-Tabbed Interactive Citation Showcase */}
             <div className="min-w-0 lg:col-span-7">
-              <div className="rounded-3xl border border-[var(--border)]/85 bg-[var(--card)] p-5 shadow-md sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/75 pb-4">
+              <StudioCard className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/70 pb-4 dark:border-white/10">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--primary)]/15 text-[var(--primary-deep)]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] dark:text-[#8db9f0]">
                       <Sparkles className="h-3.5 w-3.5" />
                     </span>
-                    <span className="font-[family-name:var(--font-jakarta)] text-sm font-semibold text-[var(--foreground)]">
+                    <span className="font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                       Interactive RAG Workbench
                     </span>
                   </div>
-                  <Badge variant="surface" className="font-mono text-[10px]">
+                  <Badge
+                    variant="surface"
+                    className="font-[family-name:var(--font-bitcount)] text-[10.5px]"
+                  >
                     Live Citation Preview
                   </Badge>
                 </div>
@@ -204,47 +204,50 @@ export function LandingChallenge() {
                     className="mt-4 space-y-3.5"
                   >
                     {/* User Query Pill */}
-                    <div className="rounded-2xl border border-[var(--border)]/75 bg-[var(--surface)]/45 px-4 py-3">
-                      <p className="font-mono text-[10px] font-semibold text-[var(--muted-foreground)] uppercase">
+                    <div className="rounded-2xl border border-[var(--border)]/75 bg-[var(--surface)]/45 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                      <p className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                         User Question
                       </p>
-                      <p className="mt-1 text-sm font-medium text-[var(--foreground)]">
+                      <p className="mt-1 font-[family-name:var(--font-outfit)] text-sm font-medium text-[var(--foreground)] dark:text-white">
                         &ldquo;{scenario.question}&rdquo;
                       </p>
                     </div>
 
                     {/* Grounded Response Card */}
-                    <div className="rounded-2xl border border-[var(--border)]/80 bg-[var(--background)]/55 p-4">
+                    <div className="rounded-2xl border border-[var(--border)]/80 bg-[var(--background)]/65 p-4 dark:border-white/10 dark:bg-white/[0.02]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                        <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-outfit)] text-xs font-semibold text-[var(--foreground)] dark:text-white">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                           Document Grounded
                         </span>
-                        <Badge variant="warm" className="font-mono text-[10px]">
+                        <Badge
+                          variant="warm"
+                          className="font-[family-name:var(--font-bitcount)] text-[10.5px]"
+                        >
                           {scenario.fileType} Verified
                         </Badge>
                       </div>
 
-                      <p className="mt-2.5 text-sm leading-relaxed text-[var(--foreground)]">
+                      <p className="mt-2.5 font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--foreground)] dark:text-white/90">
                         {scenario.answer}{" "}
                         <button
                           type="button"
                           onClick={() => setInspectHighlight((prev) => !prev)}
                           title="Highlight source excerpt"
-                          className="inline-flex -translate-y-[1px] items-center rounded-md border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-1.5 py-[1px] font-mono text-[10.5px] font-semibold text-[var(--primary-deep)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] cursor-pointer"
+                          className="inline-flex -translate-y-[1px] items-center rounded-md border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-1.5 py-[1px] font-[family-name:var(--font-bitcount)] text-[11px] font-medium text-[var(--primary-deep)] transition-colors hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] cursor-pointer"
                         >
                           {scenario.citationLabel}
                         </button>
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)]/65 pt-2.5">
+                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)]/65 pt-2.5 dark:border-white/10">
                         <span className="shrink-0 text-[11px] font-medium text-[var(--muted-foreground)]">
                           Source:
                         </span>
                         <button
                           type="button"
                           onClick={() => setInspectHighlight(true)}
-                          className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[var(--primary)]/60 bg-[var(--primary)]/18 px-2.5 py-1 text-left font-mono text-[11px] font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--primary)]/28 cursor-pointer"
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[var(--primary)]/60 bg-[var(--primary)]/18 px-2.5 py-1 text-left font-[family-name:var(--font-ubuntu)] text-[11.5px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--primary)]/28 cursor-pointer"
                         >
                           {scenario.fileType === "XLSX" ? (
                             <FileSpreadsheet className="h-3 w-3 shrink-0 text-[var(--primary-deep)]" />
@@ -264,24 +267,24 @@ export function LandingChallenge() {
                         "rounded-2xl border p-4 transition-all",
                         inspectHighlight
                           ? "border-[var(--primary)]/70 bg-[var(--primary)]/10 shadow-2xs"
-                          : "border-dashed border-[var(--border)] bg-[var(--surface)]/30"
+                          : "border-dashed border-[var(--border)] bg-[var(--surface)]/30 dark:border-white/12 dark:bg-white/[0.02]"
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-semibold text-[var(--primary-deep)] uppercase">
+                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--primary-deep)] uppercase">
                           Source Excerpt
                         </span>
-                        <span className="font-mono text-[10px] text-[var(--muted-foreground)]">
+                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
                           {scenario.chunkMeta}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                      <p className="mt-1.5 font-[family-name:var(--font-ubuntu)] text-xs italic leading-relaxed text-[var(--muted-foreground)] dark:text-white/70">
                         &ldquo;{scenario.chunkExcerpt}&rdquo;
                       </p>
                     </div>
                   </motion.div>
                 </AnimatePresence>
-              </div>
+              </StudioCard>
             </div>
           </div>
         </div>
