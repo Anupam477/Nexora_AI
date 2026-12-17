@@ -13,9 +13,10 @@ interface ViewTransitionLike {
   finished: Promise<void>;
 }
 
-const INK_DURATION_MS = 820;
-const INK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const INK_VERTICES = 48;
+const INK_DURATION_MS = 1550;
+const INK_EASING = "cubic-bezier(0.42, 0, 0.2, 1)";
+const INK_VERTICES = 720;
+const INK_KEYFRAME_STEPS = 12;
 const RING_BOX_SIZE = 600;
 const RING_BASE_RADIUS = 235;
 
@@ -62,14 +63,14 @@ function inkRadiusAtAngle(
   progress: number,
   seed: number
 ): number {
-  // Wet capillary lobes peak mid-bloom and smooth out so corners always fill cleanly.
-  const lobeStrength = Math.sin(Math.min(progress, 1) * Math.PI) * 0.16 + 0.035;
+  // Smooth multi-harmonic capillary waves that glide organically across the screen.
+  const lobeStrength = Math.sin(Math.min(progress, 1) * Math.PI) * 0.13 + 0.025;
   const modulation =
     1 +
     lobeStrength *
-      (0.54 * Math.sin(5 * angle + seed + progress * 1.15) +
-        0.31 * Math.cos(8 * angle - seed * 0.7 - progress * 0.85) +
-        0.15 * Math.sin(13 * angle + seed * 1.35));
+    (0.56 * Math.sin(4 * angle + seed + progress * 1.45) +
+      0.3 * Math.cos(7 * angle - seed * 0.7 - progress * 1.05) +
+      0.14 * Math.sin(11 * angle + seed * 1.25));
   return Math.max(2, baseRadius * modulation);
 }
 
@@ -101,10 +102,16 @@ function buildInkKeyframes(
   maxRadius: number,
   seed: number
 ): string[] {
-  const stops = [0, 0.2, 0.4, 0.6, 0.8, 1];
-  return stops.map((progress) =>
-    buildInkPolygon(ox, oy, maxRadius * inkScaleAtProgress(progress), progress, seed)
-  );
+  return Array.from({ length: INK_KEYFRAME_STEPS + 1 }, (_, idx) => {
+    const progress = idx / INK_KEYFRAME_STEPS;
+    return buildInkPolygon(
+      ox,
+      oy,
+      maxRadius * inkScaleAtProgress(progress),
+      progress,
+      seed
+    );
+  });
 }
 
 /** Build an organic SVG wet-ink fringe + splash droplets centered on (ox, oy). */
@@ -138,15 +145,16 @@ function createInkRingElement(
     const dx = (cx + Math.cos(angle) * r).toFixed(1);
     const dy = (cy + Math.sin(angle) * r).toFixed(1);
     const dr = (2.2 + (idx % 4) * 1.4).toFixed(1);
-    return `<circle cx="${dx}" cy="${dy}" r="${dr}" fill="${
-      next === "dark" ? "rgba(8, 13, 30, 0.68)" : "rgba(141, 185, 240, 0.58)"
-    }" />`;
+    return `<circle cx="${dx}" cy="${dy}" r="${dr}" fill="${next === "dark" ? "rgba(8, 13, 30, 0.68)" : "rgba(141, 185, 240, 0.58)"
+      }" />`;
   }).join("");
 
-  const outerStroke =
-    next === "dark" ? "rgba(3, 6, 16, 0.65)" : "rgba(233, 232, 248, 0.85)";
+  const softOuterStroke =
+    next === "dark" ? "rgba(3, 6, 16, 0.22)" : "rgba(233, 232, 248, 0.35)";
+  const midOuterStroke =
+    next === "dark" ? "rgba(5, 10, 26, 0.42)" : "rgba(220, 228, 248, 0.55)";
   const accentStroke =
-    next === "dark" ? "rgba(141, 185, 240, 0.42)" : "rgba(141, 185, 240, 0.55)";
+    next === "dark" ? "rgba(141, 185, 240, 0.44)" : "rgba(141, 185, 240, 0.55)";
 
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
@@ -161,14 +169,11 @@ function createInkRingElement(
     "view-transition-name:nexora-ink-ring",
   ].join(";");
 
+  // Multi-layered semi-transparent strokes stay 120fps on GPU without expensive SVG blur re-rasterization.
   host.innerHTML = `<svg viewBox="0 0 ${RING_BOX_SIZE} ${RING_BOX_SIZE}" width="${RING_BOX_SIZE}" height="${RING_BOX_SIZE}" overflow="visible" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <filter id="nexora-ink-feather" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="5" />
-      </filter>
-    </defs>
-    <path d="${pathPoints.join(" ")}" fill="none" stroke="${outerStroke}" stroke-width="14" stroke-linejoin="round" filter="url(#nexora-ink-feather)" />
-    <path d="${pathPoints.join(" ")}" fill="none" stroke="${accentStroke}" stroke-width="3" stroke-linejoin="round" />
+    <path d="${pathPoints.join(" ")}" fill="none" stroke="${softOuterStroke}" stroke-width="22" stroke-linejoin="round" />
+    <path d="${pathPoints.join(" ")}" fill="none" stroke="${midOuterStroke}" stroke-width="10" stroke-linejoin="round" />
+    <path d="${pathPoints.join(" ")}" fill="none" stroke="${accentStroke}" stroke-width="2.6" stroke-linejoin="round" />
     ${droplets}
   </svg>`;
 
@@ -293,15 +298,17 @@ export function runInkThemeTransition(
       );
 
       const startScale = ((maxRadius * inkScaleAtProgress(0)) / RING_BASE_RADIUS).toFixed(4);
-      const mid1Scale = ((maxRadius * inkScaleAtProgress(0.28)) / RING_BASE_RADIUS).toFixed(4);
-      const mid2Scale = ((maxRadius * inkScaleAtProgress(0.62)) / RING_BASE_RADIUS).toFixed(4);
+      const swellScale = ((maxRadius * inkScaleAtProgress(0.14)) / RING_BASE_RADIUS).toFixed(4);
+      const mid1Scale = ((maxRadius * inkScaleAtProgress(0.45)) / RING_BASE_RADIUS).toFixed(4);
+      const mid2Scale = ((maxRadius * inkScaleAtProgress(0.78)) / RING_BASE_RADIUS).toFixed(4);
       const endScale = ((maxRadius * inkScaleAtProgress(1)) / RING_BASE_RADIUS).toFixed(4);
 
       ringAnim = root.animate(
         [
-          { transform: `scale(${startScale})`, opacity: 0.92, offset: 0 },
-          { transform: `scale(${mid1Scale})`, opacity: 0.78, offset: 0.28 },
-          { transform: `scale(${mid2Scale})`, opacity: 0.34, offset: 0.62 },
+          { transform: `scale(${startScale})`, opacity: 0.2, offset: 0 },
+          { transform: `scale(${swellScale})`, opacity: 0.88, offset: 0.14 },
+          { transform: `scale(${mid1Scale})`, opacity: 0.72, offset: 0.45 },
+          { transform: `scale(${mid2Scale})`, opacity: 0.28, offset: 0.78 },
           { transform: `scale(${endScale})`, opacity: 0, offset: 1 },
         ],
         {
