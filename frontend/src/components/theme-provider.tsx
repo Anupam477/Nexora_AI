@@ -9,12 +9,18 @@ import {
   type ReactNode,
 } from "react";
 
-export type ThemeMode = "light" | "dark";
+import {
+  runInkThemeTransition,
+  type InkOrigin,
+  type ThemeMode,
+} from "@/lib/ink-theme-transition";
+
+export type { InkOrigin, ThemeMode } from "@/lib/ink-theme-transition";
 
 interface ThemeContextValue {
   theme: ThemeMode;
-  setTheme: (next: ThemeMode) => void;
-  toggleTheme: () => void;
+  setTheme: (next: ThemeMode, origin?: InkOrigin) => void;
+  toggleTheme: (origin?: InkOrigin) => void;
 }
 
 const STORAGE_KEY = "nexora-theme";
@@ -70,15 +76,33 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = theme;
   }, [theme]);
 
-  const setTheme = useCallback((next: ThemeMode) => {
+  const applyThemeDom = useCallback((next: ThemeMode) => {
     window.localStorage.setItem(STORAGE_KEY, next);
+    const root = document.documentElement;
+    root.classList.toggle("dark", next === "dark");
+    root.style.colorScheme = next;
     listeners.forEach((listener) => listener());
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    const current = getThemeSnapshot();
-    setTheme(current === "dark" ? "light" : "dark");
-  }, [setTheme]);
+  const setTheme = useCallback(
+    (next: ThemeMode, origin?: InkOrigin) => {
+      const current = getThemeSnapshot();
+      if (current === next) {
+        applyThemeDom(next);
+        return;
+      }
+      runInkThemeTransition(next, origin, () => applyThemeDom(next));
+    },
+    [applyThemeDom]
+  );
+
+  const toggleTheme = useCallback(
+    (origin?: InkOrigin) => {
+      const current = getThemeSnapshot();
+      setTheme(current === "dark" ? "light" : "dark", origin);
+    },
+    [setTheme]
+  );
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>

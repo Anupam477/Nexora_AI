@@ -18,6 +18,7 @@ import {
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { useTheme } from "@/components/theme-provider";
+import { getEventOrigin } from "@/lib/ink-theme-transition";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -180,7 +181,7 @@ export default function SettingsPage() {
           <Button
             type="button"
             variant={theme === "light" ? "primary" : "outline"}
-            onClick={() => setTheme("light")}
+            onClick={(event) => setTheme("light", getEventOrigin(event))}
           >
             <Sun className="h-4 w-4" />
             Light Studio
@@ -188,7 +189,7 @@ export default function SettingsPage() {
           <Button
             type="button"
             variant={theme === "dark" ? "primary" : "outline"}
-            onClick={() => setTheme("dark")}
+            onClick={(event) => setTheme("dark", getEventOrigin(event))}
           >
             <Moon className="h-4 w-4" />
             Dark Studio

@@ -170,3 +170,50 @@ body {
   -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
 }
+
+/* Organic Ink-Spread Theme View Transitions */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-new(nexora-ink-ring) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(nexora-ink-ring) {
+  display: none;
+}
+
+::view-transition-group(root) {
+  z-index: 1;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+::view-transition-group(nexora-ink-ring) {
+  z-index: 10000;
+  overflow: visible;
+  pointer-events: none;
+}
+
+::view-transition-new(nexora-ink-ring) {
+  transform-origin: center center;
+}
+
+html.nexora-ink-active *,
+html.nexora-ink-active *::before,
+html.nexora-ink-active *::after {
+  transition-property: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+  }
+}
