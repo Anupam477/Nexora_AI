@@ -1,5 +1,6 @@
 """Gemini embedding client with Matryoshka L2 normalization and clean DI support."""
 
+from functools import lru_cache
 from typing import Protocol
 
 import numpy as np
@@ -7,6 +8,26 @@ from google import genai
 from google.genai import types
 
 from app.core.config import get_settings
+
+
+@lru_cache(maxsize=4)
+def get_genai_client(api_key: str) -> genai.Client:
+    """Return a cached Google GenAI client so HTTP/TLS connections stay warm across calls."""
+    return genai.Client(api_key=api_key.strip())
+
+
+def build_fast_thinking_config(
+    model_name: str,
+    level: str = "MINIMAL",
+) -> types.ThinkingConfig | None:
+    """Minimize hidden thinking latency on reasoning-capable Gemini models."""
+    lowered = (model_name or "").lower()
+    if "gemini-3" in lowered:
+        resolved = getattr(types.ThinkingLevel, level, types.ThinkingLevel.MINIMAL)
+        return types.ThinkingConfig(thinking_level=resolved)
+    if "gemini-2.5" in lowered:
+        return types.ThinkingConfig(thinking_budget=0)
+    return None
 
 
 class EmbeddingConfigurationError(Exception):
@@ -55,7 +76,7 @@ class GeminiEmbeddingClient:
                 "GEMINI_API_KEY is missing. Set your API key in backend/.env."
             )
 
-        self._client = genai.Client(api_key=self.api_key)
+        self._client = get_genai_client(self.api_key)
 
     def _embed_batch(self, contents: list[str], task_type: str) -> list[list[float]]:
         try:

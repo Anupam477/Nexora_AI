@@ -17,9 +17,13 @@ from app.api.v1.rag import _optional_embedder
 from app.core.config import get_settings
 from app.core.database import Base, get_db, get_session_factory
 from app.main import app
-from app.rag.embeddings import l2_normalize
+from app.rag.advanced import AdvancedRetrievedChunk
+from app.rag.embeddings import build_fast_thinking_config, l2_normalize
 from app.rag.retriever import RetrievedChunk
-from app.services.chat_service import _extract_cited_answer_and_citations
+from app.services.chat_service import (
+    _extract_cited_answer_and_citations,
+    _has_relevant_chunks,
+)
 
 
 class ChatTopicEmbedder:
@@ -338,3 +342,47 @@ def test_citation_filtering_and_renumbering() -> None:
     )
     assert grounded4 is False
     assert cits4 == []
+
+
+def test_weak_noise_filtering_and_thinking_config() -> None:
+    """Weak off-topic vector noise is rejected while doc intent and thinking config work."""
+    doc_id = uuid.uuid4()
+    weak_noise_chunk = AdvancedRetrievedChunk(
+        chunk_id=uuid.uuid4(),
+        document_id=doc_id,
+        document_title="Sales",
+        filename="sales.xlsx",
+        file_type="xlsx",
+        chunk_index=0,
+        page_number=None,
+        sheet_name="Targets",
+        content="North region Q4 target is 4.2M",
+        similarity_score=0.55,
+        vector_score=0.55,
+        keyword_score=0.0,
+        rerank_score=0.35,
+    )
+    assert _has_relevant_chunks([weak_noise_chunk], "today weather") is False
+    assert _has_relevant_chunks([weak_noise_chunk], "summarize my document") is True
+
+    strong_chunk = AdvancedRetrievedChunk(
+        chunk_id=uuid.uuid4(),
+        document_id=doc_id,
+        document_title="Sales",
+        filename="sales.xlsx",
+        file_type="xlsx",
+        chunk_index=0,
+        page_number=None,
+        sheet_name="Targets",
+        content="North region Q4 target is 4.2M",
+        similarity_score=0.74,
+        vector_score=0.74,
+        keyword_score=0.42,
+        rerank_score=0.74,
+    )
+    assert _has_relevant_chunks([strong_chunk], "what is the sales target for north?") is True
+
+    cfg3 = build_fast_thinking_config("gemini-3.5-flash-lite")
+    assert cfg3 is not None and cfg3.thinking_level is not None
+    cfg25 = build_fast_thinking_config("gemini-2.5-flash")
+    assert cfg25 is not None and cfg25.thinking_budget == 0

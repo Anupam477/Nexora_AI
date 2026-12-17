@@ -2,11 +2,14 @@
 
 from typing import Protocol, Sequence
 
-from google import genai
 from google.genai import types
 
 from app.core.config import get_settings
-from app.rag.embeddings import EmbeddingConfigurationError
+from app.rag.embeddings import (
+    EmbeddingConfigurationError,
+    build_fast_thinking_config,
+    get_genai_client,
+)
 from app.rag.retriever import RetrievedChunk
 
 SYSTEM_INSTRUCTION = """You are Nexora AI, an enterprise document question-answering assistant.
@@ -17,10 +20,10 @@ Follow these strict rules:
 4. If the provided excerpts do not contain the answer, clearly reply: "I could not find this information in your selected documents."
 5. Keep your answer concise, well-structured, and easy to read."""
 
-GENERAL_SYSTEM_INSTRUCTION = """You are Nexora AI, a friendly, concise, and helpful AI assistant.
+GENERAL_SYSTEM_INSTRUCTION = """You are Nexora AI, a friendly, concise, and intelligent AI assistant.
 Handle greetings, everyday conversations, and general knowledge questions naturally like a modern AI chat assistant.
-Do not pretend to quote or cite the user's private documents unless document context was supplied.
-Keep answers clear, accurate, well-formatted, and concise."""
+Match the exact language the user writes in (always respond in English when the user writes in English), keeping answers natural, helpful, and concise.
+You do not have live web browsing or real-time feeds (like live weather or stock prices); if asked for real-time data, state that clearly rather than pretending you can fetch it, and never pretend to quote private user documents unless excerpts were provided."""
 
 
 class AnswerGenerationError(Exception):
@@ -102,23 +105,31 @@ class GeminiAnswerGenerator:
                 "GEMINI_API_KEY is missing. Set your API key in backend/.env to enable AI Chat."
             )
 
-        self._client = genai.Client(api_key=self.api_key)
+        self._client = get_genai_client(self.api_key)
 
     def _call_gemini(
         self,
         prompt: str,
         system_instruction: str,
         temperature: float,
+        max_output_tokens: int = 768,
+        thinking_level: str = "MINIMAL",
     ) -> str:
         """Execute a single Gemini generation request and normalize non-empty text."""
         try:
+            config_kwargs: dict[str, object] = {
+                "system_instruction": system_instruction,
+                "temperature": temperature,
+                "max_output_tokens": max_output_tokens,
+            }
+            thinking_cfg = build_fast_thinking_config(self.model_name, level=thinking_level)
+            if thinking_cfg is not None:
+                config_kwargs["thinking_config"] = thinking_cfg
+
             response = self._client.models.generate_content(
                 model=self.model_name,
                 contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_instruction,
-                    temperature=temperature,
-                ),
+                config=types.GenerateContentConfig(**config_kwargs),
             )
             text = (response.text or "").strip()
             if not text:
@@ -147,6 +158,8 @@ class GeminiAnswerGenerator:
             prompt=prompt,
             system_instruction=SYSTEM_INSTRUCTION,
             temperature=0.2,
+            max_output_tokens=768,
+            thinking_level="MINIMAL",
         )
 
     def generate_general_answer(
@@ -161,6 +174,8 @@ class GeminiAnswerGenerator:
             prompt=prompt,
             system_instruction=GENERAL_SYSTEM_INSTRUCTION,
             temperature=0.6,
+            max_output_tokens=512,
+            thinking_level="MINIMAL",
         )
 
 

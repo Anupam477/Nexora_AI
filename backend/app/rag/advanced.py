@@ -6,7 +6,6 @@ import uuid
 from dataclasses import dataclass, replace
 from typing import Protocol, Sequence
 
-from google import genai
 from google.genai import types
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -15,7 +14,11 @@ from app.core.config import get_settings
 from app.core.permissions import indexed_document_filters
 from app.models.document import Document, DocumentChunk
 from app.models.user import User
-from app.rag.embeddings import EmbeddingProvider
+from app.rag.embeddings import (
+    EmbeddingProvider,
+    build_fast_thinking_config,
+    get_genai_client,
+)
 from app.rag.retriever import RetrievedChunk, similarity_search
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", re.IGNORECASE)
@@ -144,11 +147,19 @@ class GeminiQueryRewriter:
             f"Current Question: {cleaned}"
         )
         try:
-            client = genai.Client(api_key=self.api_key)
+            client = get_genai_client(self.api_key)
+            config_kwargs: dict[str, object] = {
+                "temperature": 0.0,
+                "max_output_tokens": 64,
+            }
+            thinking_cfg = build_fast_thinking_config(self.model_name, level="MINIMAL")
+            if thinking_cfg is not None:
+                config_kwargs["thinking_config"] = thinking_cfg
+
             response = client.models.generate_content(
                 model=self.model_name,
                 contents=prompt,
-                config=types.GenerateContentConfig(temperature=0.0),
+                config=types.GenerateContentConfig(**config_kwargs),
             )
             rewritten = " ".join((response.text or "").strip().split())
             return rewritten or cleaned

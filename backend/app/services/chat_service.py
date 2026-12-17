@@ -71,9 +71,15 @@ _CASUAL_PHRASES = frozenset(
         "hi",
         "hii",
         "hiii",
+        "hlo",
+        "helo",
         "hello",
+        "helloo",
+        "hello there",
         "hey",
         "heyy",
+        "hey there",
+        "hi there",
         "yo",
         "hola",
         "namaste",
@@ -82,16 +88,27 @@ _CASUAL_PHRASES = frozenset(
         "good evening",
         "good night",
         "how are you",
+        "how are u",
         "how r u",
         "how are you doing",
         "how do you do",
+        "hows it going",
+        "how is it going",
         "whats up",
         "what is up",
+        "whats going on",
         "wassup",
         "sup",
+        "i am fine",
+        "im fine",
+        "doing good",
+        "doing well",
         "thanks",
         "thank you",
+        "thank u",
         "thanks a lot",
+        "ok thanks",
+        "okay thanks",
         "thx",
         "ty",
         "ok",
@@ -106,15 +123,28 @@ _CASUAL_PHRASES = frozenset(
         "goodbye",
         "see you",
         "who are you",
+        "what is your name",
+        "whats your name",
+        "who created you",
+        "who made you",
         "what can you do",
+        "help me",
+        "can you help me",
+        "tell me a joke",
         "kaise ho",
+        "kaise ho bhai",
         "kya haal",
         "kya haal hai",
+        "kya chal raha hai",
+        "aur btao",
+        "aur batao",
+        "theek hu",
         "sab badhiya",
     }
 )
 _GREETING_STARTERS = (
     "hi ",
+    "hlo ",
     "hello ",
     "hey ",
     "namaste ",
@@ -134,6 +164,25 @@ def _is_casual_chat_message(question: str) -> bool:
     words = normalized.split()
     if len(words) <= 5 and not (_DOC_INTENT_KEYWORDS & set(words)):
         return any(normalized.startswith(prefix) for prefix in _GREETING_STARTERS)
+    return False
+
+
+def _has_relevant_chunks(
+    chunks: Sequence[RetrievedChunk],
+    question: str,
+) -> bool:
+    """Filter out weak embedding noise so general queries skip extra RAG synthesis."""
+    if not chunks:
+        return False
+    q_words = set(_NON_ALNUM_RE.sub(" ", question.lower()).split())
+    if _DOC_INTENT_KEYWORDS & q_words:
+        return True
+    for chunk in chunks:
+        kw_score = float(getattr(chunk, "keyword_score", 0.0) or 0.0)
+        vec_score = getattr(chunk, "vector_score", None)
+        semantic_score = float(chunk.similarity_score if vec_score is None else vec_score)
+        if kw_score >= 0.15 or semantic_score >= 0.60:
+            return True
     return False
 
 
@@ -511,7 +560,9 @@ def ask_question(
         .order_by(desc(Message.created_at))
         .limit(6)
     ).scalars().all()
-    chat_history = [(m.role, m.content) for m in reversed(prior_messages)]
+    prior_list = list(reversed(prior_messages))
+    chat_history = [(m.role, m.content) for m in prior_list]
+    has_grounded_history = any(m.role == "assistant" and m.is_grounded for m in prior_list)
 
     user_msg = Message(
         conversation_id=convo.id,
@@ -541,7 +592,9 @@ def ask_question(
     chunks: Sequence[RetrievedChunk] = []
     if not skip_rag:
         active_rewriter = rewriter or GeminiQueryRewriter()
-        rewritten = active_rewriter.rewrite(cleaned_question, chat_history)
+        rewritten = active_rewriter.rewrite(
+            cleaned_question, chat_history if has_grounded_history else ()
+        )
         search_query = rewritten if rewritten else cleaned_question
         if search_query.lower() != cleaned_question.lower():
             rewritten_display = search_query
@@ -557,6 +610,8 @@ def ask_question(
             use_reranking=True,
             embedder=embedder,
         )
+        if not _has_relevant_chunks(chunks, cleaned_question):
+            chunks = []
 
     if not chunks:
         assistant_msg, action_name, action_desc = _build_general_response(
