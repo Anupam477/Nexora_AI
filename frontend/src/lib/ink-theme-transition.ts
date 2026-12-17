@@ -15,7 +15,7 @@ interface ViewTransitionLike {
 
 const INK_DURATION_MS = 1550;
 const INK_EASING = "cubic-bezier(0.42, 0, 0.2, 1)";
-const INK_VERTICES = 720;
+const INK_VERTICES = 72;
 const INK_KEYFRAME_STEPS = 12;
 const RING_BOX_SIZE = 600;
 const RING_BASE_RADIUS = 235;
