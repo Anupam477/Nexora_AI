@@ -64,14 +64,14 @@ export function ChatMarkdown({
                   type="button"
                   onClick={() => onCitationClick?.(label)}
                   title={`Inspect source [${label}]`}
-                  className="mx-0.5 inline-flex -translate-y-[1px] items-center rounded-md border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-1.5 py-[1px] font-mono text-[10.5px] font-semibold leading-tight text-[var(--primary-deep)] transition-all hover:scale-105 hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] cursor-pointer"
+                  className="mx-0.5 inline-flex -translate-y-[1px] items-center rounded-md border border-[var(--primary)]/50 bg-[var(--primary)]/15 px-1.5 py-[1px] font-[family-name:var(--font-bitcount)] text-[10px] font-medium leading-tight text-[var(--primary-deep)] transition-all hover:scale-105 hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] cursor-pointer"
                 >
                   {label}
                 </button>
               ) : (
                 <span
                   key={`${key}-${label}-${labelIdx}`}
-                  className="mx-0.5 inline-flex -translate-y-[1px] items-center rounded-md border border-[var(--border)] bg-[var(--surface)]/70 px-1.5 py-[1px] font-mono text-[10.5px] font-medium leading-tight text-[var(--muted-foreground)]"
+                  className="mx-0.5 inline-flex -translate-y-[1px] items-center rounded-md border border-[var(--border)] bg-[var(--surface)]/70 px-1.5 py-[1px] font-[family-name:var(--font-bitcount)] text-[10px] font-medium leading-tight text-[var(--muted-foreground)]"
                 >
                   {label}
                 </span>
@@ -110,7 +110,7 @@ export function ChatMarkdown({
       blocks.push(
         <h4
           key={`h-${i}`}
-          className="pt-1 font-[family-name:var(--font-jakarta)] text-[14.5px] font-semibold tracking-tight text-[var(--foreground)]"
+          className="pt-1 font-[family-name:var(--font-crimson)] text-[18px] font-bold tracking-tight text-[var(--foreground)] dark:text-white"
         >
           {renderInline(headingMatch[1], `h-${i}`)}
         </h4>

@@ -100,7 +100,7 @@ export function AdminView() {
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div className="space-y-1">
-            <h2 className="font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
+            <h2 className="font-[family-name:var(--font-crimson)] text-xl font-bold text-[var(--foreground)] dark:text-white">
               Admin Access Required
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
@@ -332,12 +332,12 @@ export function AdminView() {
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <UserCheck className="h-4 w-4 text-[var(--primary-deep)]" />
-                        <span className="text-sm font-semibold text-[var(--foreground)]">
+                        <span className="font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                           {u.full_name}
                         </span>
                         <Badge
                           variant={u.role === "admin" ? "warm" : "primary"}
-                          className="font-mono text-[10px] uppercase"
+                          className="font-[family-name:var(--font-bitcount)] text-[10px] uppercase"
                         >
                           {u.role}
                         </Badge>
@@ -350,7 +350,7 @@ export function AdminView() {
                           </Badge>
                         ) : null}
                       </div>
-                      <p className="truncate font-mono text-xs text-[var(--muted-foreground)]">
+                      <p className="truncate font-[family-name:var(--font-bitcount)] text-[11px] text-[var(--muted-foreground)]">
                         {u.email} · {u.document_count} docs · {u.conversation_count} chats ·
                         Joined {formatRelativeTime(u.created_at)}
                       </p>

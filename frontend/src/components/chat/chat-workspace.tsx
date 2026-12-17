@@ -436,10 +436,10 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                         onClick={() => void handleOpenConversation(convo.id)}
                         className="min-w-0 flex-1 text-left cursor-pointer"
                       >
-                        <p className="truncate text-xs font-semibold text-[var(--foreground)]">
+                        <p className="truncate font-[family-name:var(--font-outfit)] text-xs font-semibold text-[var(--foreground)] dark:text-white">
                           {convo.title}
                         </p>
-                        <p className="mt-0.5 font-mono text-[10px] text-[var(--muted-foreground)]">
+                        <p className="mt-0.5 font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)]">
                           {convo.message_count} msgs · {formatRelativeTime(convo.updated_at)}
                         </p>
                       </button>
@@ -565,10 +565,10 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   {indexedDocs.length} Indexed Document(s) Ready
                 </Badge>
 
-                <h3 className="mt-3 font-[family-name:var(--font-outfit)] text-xl font-bold tracking-tight text-[var(--foreground)] sm:text-2xl dark:text-white">
-                  Ask Nexora AI Anything in Your Docs
+                <h3 className="mt-3 font-[family-name:var(--font-crimson)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-[1.75rem] dark:text-white">
+                  Ask <span className="italic text-[#2563eb] dark:text-[#8db9f0]">Nexora AI</span> Anything in Your Docs
                 </h3>
-                <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
+                <p className="mt-1.5 max-w-md font-[family-name:var(--font-ubuntu)] text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
                   {indexedDocs.length > 0
                     ? "Answers are strictly grounded in your uploaded PDFs, DOCX, and Excel sheets with clickable source citations."
                     : "No indexed documents available yet. Upload and index files first to start cited Q&A."}

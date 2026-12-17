@@ -75,10 +75,10 @@ export function SourceInspectorPanel({
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface)] text-[var(--primary-deep)]">
               <BookOpenCheck className="h-5 w-5 opacity-80" />
             </div>
-            <p className="mt-3 text-xs font-semibold text-[var(--foreground)]">
+            <p className="mt-3 font-[family-name:var(--font-crimson)] text-base font-bold text-[var(--foreground)] dark:text-white">
               No Sources Active
             </p>
-            <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+            <p className="mt-1 max-w-[220px] font-[family-name:var(--font-ubuntu)] text-[11px] leading-relaxed text-[var(--muted-foreground)]">
               Click any citation badge (like <code className="font-mono">[S1]</code>)
               inside an answer to inspect its verified source passage.
             </p>
@@ -121,10 +121,10 @@ export function SourceInspectorPanel({
                     onClick={() => onSelectCitation(item.citation_label)}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer"
                   >
-                    <Badge variant="primary" className="font-mono text-[10px]">
+                    <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                       {item.citation_label}
                     </Badge>
-                    <Badge variant="warm" className="font-mono text-[10px]">
+                    <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10px]">
                       {item.sheet_name
                         ? `Sheet: ${item.sheet_name}`
                         : `Page ${item.page_number}`}
@@ -132,7 +132,7 @@ export function SourceInspectorPanel({
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="rounded-md bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--primary-deep)]">
+                    <span className="rounded-md bg-[var(--surface)] px-1.5 py-0.5 font-[family-name:var(--font-bitcount)] text-[10px] font-semibold text-[var(--primary-deep)]">
                       {scorePct}%
                     </span>
                     <button

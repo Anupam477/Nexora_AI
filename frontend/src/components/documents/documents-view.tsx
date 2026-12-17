@@ -265,7 +265,7 @@ export function DocumentsView() {
                                     ? "danger"
                                     : "surface"
                             }
-                            className="font-mono text-[10px]"
+                            className="font-[family-name:var(--font-bitcount)] text-[10px]"
                           >
                             {doc.rag_status === "indexed"
                               ? `Vectors: ${doc.indexed_chunks}`

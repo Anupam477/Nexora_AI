@@ -122,10 +122,10 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
             <UploadCloud className="h-6 w-6" />
           </div>
 
-          <h2 className="mt-3 font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
-            Drag & drop your document here
+          <h2 className="mt-3 font-[family-name:var(--font-crimson)] text-xl font-bold text-[var(--foreground)] sm:text-2xl dark:text-white">
+            Drag &amp; drop your <span className="italic text-[#2563eb] dark:text-[#8db9f0]">document</span> here
           </h2>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
+          <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-xs text-[var(--muted-foreground)] sm:text-sm">
             Supports PDF, Word (.docx), and Excel (.xlsx) up to 20 MB
           </p>
 
@@ -169,10 +169,10 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
           <div className="space-y-3 rounded-2xl border border-[var(--primary)]/60 bg-white/90 p-4 dark:border-[#8db9f0]/35 dark:bg-white/[0.04]">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--foreground)]">
+                <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                   {selectedFile.name}
                 </p>
-                <p className="font-mono text-xs text-[var(--muted-foreground)]">
+                <p className="font-[family-name:var(--font-bitcount)] text-[11px] text-[var(--muted-foreground)]">
                   {formatBytes(selectedFile.size)}
                 </p>
               </div>
