@@ -11,6 +11,7 @@ interface OtpInputProps {
   onChange: (value: string) => void;
   onComplete?: (code: string) => void;
   onFocusIndexChange?: (index: number | null) => void;
+  activeSlotOverride?: number | null;
   disabled?: boolean;
   hasError?: boolean;
   autoFocus?: boolean;
@@ -27,6 +28,7 @@ export function OtpInput({
   onChange,
   onComplete,
   onFocusIndexChange,
+  activeSlotOverride = null,
   disabled = false,
   hasError = false,
   autoFocus = true,
@@ -138,7 +140,11 @@ export function OtpInput({
       className="flex w-full items-center justify-between gap-1.5 sm:gap-2.5"
     >
       {digits.map((digit, index) => {
-        const isFocused = focusedIndex === index && !disabled;
+        const isFocused =
+          !disabled &&
+          (activeSlotOverride !== null
+            ? activeSlotOverride === index
+            : focusedIndex === index);
 
         return (
           <motion.div
