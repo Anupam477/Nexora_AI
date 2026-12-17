@@ -125,7 +125,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const [activeConvoId, setActiveConvoId] = useState<string | null>(
     initialConversationId ?? null
   );
-  const [activeTitle, setActiveTitle] = useState<string>("New Conversation");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [indexedDocs, setIndexedDocs] = useState<DocumentItem[]>([]);
@@ -167,7 +166,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           setActiveConvoId(targetId);
           const detail = await fetchConversationDetail(targetId);
           if (!active) return;
-          setActiveTitle(detail.title);
           setMessages(detail.messages);
           setSelectedDocIds(detail.selected_doc_ids);
           const latest = getLatestCitationsState(detail.messages);
@@ -214,7 +212,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     try {
       const detail = await fetchConversationDetail(convoId);
       setActiveConvoId(detail.id);
-      setActiveTitle(detail.title);
       setMessages(detail.messages);
       setSelectedDocIds(detail.selected_doc_ids);
       const latest = getLatestCitationsState(detail.messages);
@@ -231,7 +228,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     setThreadsDrawerOpen(false);
     setDesktopInspectorOpen(false);
     setActiveConvoId(null);
-    setActiveTitle("New Conversation");
     setMessages([]);
     setActiveCitations([]);
     setSelectedCitationLabel(null);
@@ -268,7 +264,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       });
 
       setActiveConvoId(res.conversation_id);
-      setActiveTitle(res.conversation_title);
       setLastRewrittenQuery(res.rewritten_query);
       setMessages((prev) => [
         ...prev.filter((m) => m.id !== tempUserId),
@@ -307,9 +302,6 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       setConversations((prev) =>
         prev.map((c) => (c.id === convoId ? { ...c, title: updated.title } : c))
       );
-      if (activeConvoId === convoId) {
-        setActiveTitle(updated.title);
-      }
     } finally {
       setRenamingId(null);
     }
@@ -524,23 +516,14 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 <MessagesSquare className="h-3.5 w-3.5" />
                 Chats
               </Button>
-              {messages.length > 0 ? (
-                <AuthCompanionOrb
-                  size="sm"
-                  mood={isTyping ? "typing" : "idle"}
-                  lookX={orbLookX}
-                />
-              ) : null}
-              <div className="flex min-w-0 items-center gap-2">
-                <h2 className="truncate font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
-                  {activeTitle}
-                </h2>
-                {messages.length > 0 ? (
-                  <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-2 py-0.5 font-[family-name:var(--font-space)] font-medium tracking-wide text-[10px] text-[var(--muted-foreground)] sm:inline-block dark:bg-white/[0.06] dark:text-white/65">
-                    {messages.length} msgs
-                  </span>
-                ) : null}
-              </div>
+              <AuthCompanionOrb
+                size="sm"
+                mood={orbMood}
+                lookX={orbLookX}
+              />
+              <h2 className="font-[family-name:var(--font-outfit)] text-sm font-bold tracking-wide text-[var(--foreground)] dark:text-white">
+                LUNA
+              </h2>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -590,7 +573,11 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
               >
                 <AuthCompanionOrb size="lg" mood={orbMood} lookX={orbLookX} />
 
-                <h3 className="mt-3 font-[family-name:var(--font-crimson)] text-[1.65rem] leading-[1.18] font-bold tracking-tight text-[var(--foreground)] sm:text-[2.1rem] dark:text-white">
+                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--primary)]/35 bg-[var(--surface)]/80 px-3 py-0.5 font-[family-name:var(--font-outfit)] text-[11px] font-bold tracking-widest text-[#2563eb] dark:border-white/[0.12] dark:bg-white/[0.05] dark:text-[#8db9f0]">
+                  LUNA AI
+                </span>
+
+                <h3 className="mt-2.5 font-[family-name:var(--font-crimson)] text-[1.65rem] leading-[1.18] font-bold tracking-tight text-[var(--foreground)] sm:text-[2.1rem] dark:text-white">
                   <span className="block">
                     {greeting}, {firstName}
                   </span>
@@ -632,7 +619,12 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                       onCitationClick={handleCitationClick}
                     />
                   ))}
-                  {sending ? <ChatThinkingIndicator key="chat-thinking" /> : null}
+                  {sending ? (
+                    <ChatThinkingIndicator
+                      key="chat-thinking"
+                      hasDocs={indexedDocs.length > 0}
+                    />
+                  ) : null}
                 </AnimatePresence>
               </div>
             )}
@@ -692,7 +684,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                     void handleSendQuestion();
                   }
                 }}
-                placeholder="Ask a question about your uploaded documents..."
+                placeholder="Ask Luna a question or chat normally..."
                 aria-label="Ask AI question"
                 className="max-h-[140px] min-h-[38px] w-full resize-none bg-transparent px-1.5 py-1 font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none dark:text-white"
               />
@@ -731,7 +723,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                     "disabled:cursor-not-allowed disabled:opacity-45"
                   )}
                 >
-                  <span>{sending ? "Thinking..." : "Ask"}</span>
+                  <span>{sending ? "Luna thinking..." : "Ask"}</span>
                   <ArrowUp className="h-3.5 w-3.5" />
                 </motion.button>
               </div>

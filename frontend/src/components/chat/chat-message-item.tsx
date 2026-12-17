@@ -96,8 +96,8 @@ export function ChatMessageItem({
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
-              Nexora AI
+            <span className="font-[family-name:var(--font-outfit)] text-xs font-bold tracking-wide text-[var(--foreground)] dark:text-white">
+              LUNA
             </span>
             <Badge
               variant={
@@ -212,23 +212,32 @@ export function ChatMessageItem({
   );
 }
 
-const THINKING_STAGES = [
-  "Rewriting & analyzing query intent...",
-  "Searching pgvector & full-text index...",
-  "Reranking top citation excerpts...",
-  "Composing grounded response...",
+const DOC_THINKING_STAGES = [
+  "Luna thinking...",
+  "Understanding your question...",
+  "Checking relevant context...",
+  "Writing your answer...",
 ];
 
-/** Multi-stage animated RAG thinking indicator with cycling orb expressions */
-export function ChatThinkingIndicator() {
+const GENERAL_THINKING_STAGES = [
+  "Luna thinking...",
+  "Understanding your question...",
+  "Writing your reply...",
+];
+
+/** Clean animated Luna thinking indicator with cycling orb expressions */
+export function ChatThinkingIndicator({ hasDocs = true }: { hasDocs?: boolean }) {
   const [stageIdx, setStageIdx] = useState(0);
+  const stages = hasDocs ? DOC_THINKING_STAGES : GENERAL_THINKING_STAGES;
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setStageIdx((prev) => (prev + 1) % THINKING_STAGES.length);
+      setStageIdx((prev) => (prev + 1) % stages.length);
     }, 1500);
     return () => clearInterval(timer);
-  }, []);
+  }, [stages.length]);
+
+  const activeStage = stages[stageIdx % stages.length];
 
   return (
     <motion.div
@@ -237,45 +246,56 @@ export function ChatThinkingIndicator() {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.2 }}
-      className="flex items-center gap-3 sm:gap-3.5"
+      className="flex items-start gap-3 sm:gap-3.5"
     >
       <div className="shrink-0">
         <AuthCompanionOrb size="sm" mood="thinking" />
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-[var(--surface)]/55 px-4 py-2.5 dark:border-white/[0.1] dark:bg-white/[0.04]">
-        <div className="flex items-center gap-1">
-          {[0, 1, 2].map((dot) => (
-            <motion.span
-              key={dot}
-              animate={{ y: [0, -3.5, 0], opacity: [0.45, 1, 0.45] }}
-              transition={{
-                duration: 0.9,
-                repeat: Infinity,
-                delay: dot * 0.16,
-                ease: "easeInOut",
-              }}
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                dot === 2 ? "bg-[var(--warm)]" : "bg-[var(--primary)]"
-              )}
-            />
-          ))}
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex items-center gap-2">
+          <span className="font-[family-name:var(--font-outfit)] text-xs font-bold tracking-wide text-[var(--foreground)] dark:text-white">
+            LUNA
+          </span>
+          <span className="font-[family-name:var(--font-space)] text-[10px] font-medium tracking-wide text-[#2563eb] dark:text-[#8db9f0]">
+            Thinking
+          </span>
         </div>
 
-        <div className="min-w-[180px] overflow-hidden">
-          <AnimatePresence mode="wait">
-            <motion.p
-              key={stageIdx}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="font-[family-name:var(--font-ubuntu)] text-xs font-medium text-[var(--muted-foreground)] dark:text-white/75"
-            >
-              {THINKING_STAGES[stageIdx]}
-            </motion.p>
-          </AnimatePresence>
+        <div className="inline-flex items-center gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-[var(--surface)]/55 px-4 py-2.5 dark:border-white/[0.1] dark:bg-white/[0.04]">
+          <div className="flex items-center gap-1">
+            {[0, 1, 2].map((dot) => (
+              <motion.span
+                key={dot}
+                animate={{ y: [0, -3.5, 0], opacity: [0.45, 1, 0.45] }}
+                transition={{
+                  duration: 0.9,
+                  repeat: Infinity,
+                  delay: dot * 0.16,
+                  ease: "easeInOut",
+                }}
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  dot === 2 ? "bg-[var(--warm)]" : "bg-[var(--primary)]"
+                )}
+              />
+            ))}
+          </div>
+
+          <div className="min-w-[165px] overflow-hidden">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={activeStage}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="font-[family-name:var(--font-ubuntu)] text-xs font-medium text-[var(--muted-foreground)] dark:text-white/75"
+              >
+                {activeStage}
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </motion.div>
