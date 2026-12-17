@@ -22,7 +22,7 @@ export function NexoraTileMark({ size = "md" }: { size?: "sm" | "md" }) {
       </span>
       <span
         className={cn(
-          "-ml-1 mt-2 flex rotate-12 items-center justify-center rounded-[6px] border font-[family-name:var(--font-bitcount)] font-semibold transition-transform duration-300 ease-out group-hover:rotate-0",
+          "-ml-1 mt-2 flex rotate-12 items-center justify-center rounded-[6px] border font-[family-name:var(--font-space)] font-semibold transition-transform duration-300 ease-out group-hover:rotate-0",
           isSm ? "h-[19px] w-[19px] text-[8.5px]" : "h-[21px] w-[21px] text-[9px]",
           "border-[#8db9f0]/75 bg-gradient-to-br from-[#8db9f0] via-[#b7cef5] to-[#e9e8f8] text-slate-950 shadow-[0_4px_10px_rgba(37,99,235,0.2),inset_0_1px_0_rgba(255,255,255,0.85)]",
           "dark:border-white/25 dark:bg-gradient-to-br dark:from-[#262d3d] dark:via-[#12151d] dark:to-[#06070a] dark:text-white/95 dark:shadow-[0_6px_14px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]"
@@ -36,7 +36,7 @@ export function NexoraTileMark({ size = "md" }: { size?: "sm" | "md" }) {
 
 /**
  * Unified Nexora AI Studio brand mark combining the tilted [N][AI] emblem
- * with Outfit wordmark and Bitcount eyebrow label.
+ * with Outfit wordmark and Space Grotesk eyebrow label.
  */
 export function NexoraLogo({
   compact = false,
@@ -64,7 +64,7 @@ export function NexoraLogo({
           <span className="font-[family-name:var(--font-outfit)] text-[15px] font-bold tracking-tight text-[var(--foreground)] dark:text-white">
             Nexora <span className="text-[var(--primary-deep)]">AI</span>
           </span>
-          <span className="mt-0.5 font-[family-name:var(--font-bitcount)] text-[9.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
+          <span className="mt-0.5 font-[family-name:var(--font-space)] text-[9.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
             Enterprise RAG
           </span>
         </div>

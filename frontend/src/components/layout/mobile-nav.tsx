@@ -120,7 +120,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
                         )}
                       />
                       <span className="relative z-10 flex-1">{item.title}</span>
-                      <span className="relative z-10 font-[family-name:var(--font-bitcount)] text-[9.5px] opacity-75">
+                      <span className="relative z-10 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px] opacity-75">
                         {item.phaseLabel}
                       </span>
                     </Link>
@@ -141,7 +141,7 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
                     </div>
                     <Badge
                       variant={user.role === "admin" ? "warm" : "primary"}
-                      className="font-[family-name:var(--font-bitcount)] text-[9.5px] uppercase"
+                      className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px] uppercase"
                     >
                       {user.role}
                     </Badge>

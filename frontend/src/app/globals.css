@@ -92,6 +92,7 @@
   --font-mono: var(--font-jetbrains);
   --font-bitcount: var(--font-bitcount);
   --font-crimson: var(--font-crimson);
+  --font-space: var(--font-space);
   --font-outfit: var(--font-outfit);
   --font-ubuntu: var(--font-ubuntu);
 }

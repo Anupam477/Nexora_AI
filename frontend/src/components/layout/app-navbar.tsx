@@ -20,7 +20,7 @@ interface AppNavbarProps {
 
 /**
  * Floating frosted Studio capsule top bar inspired by the Landing Dynamic-Island header:
- * combines tilted [N][AI] emblem (on mobile), active route Bitcount badge,
+ * combines tilted [N][AI] emblem (on mobile), active route Space Grotesk badge,
  * Ctrl+K Quick Navigation search pill, circular ghost ThemeToggle, user badge, and Logout.
  */
 export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
@@ -101,7 +101,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
                 {currentNav ? (
                   <Badge
                     variant="warm"
-                    className="hidden sm:inline-flex font-[family-name:var(--font-bitcount)] text-[9.5px] uppercase"
+                    className="hidden sm:inline-flex font-[family-name:var(--font-space)] font-semibold tracking-wider text-[9.5px] uppercase"
                   >
                     {currentNav.phaseLabel}
                   </Badge>
@@ -121,7 +121,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Quick Jump...</span>
-              <kbd className="hidden rounded-full border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-[family-name:var(--font-bitcount)] text-[9.5px] md:inline dark:border-white/15 dark:bg-white/[0.06] dark:text-white/75">
+              <kbd className="hidden rounded-full border border-[var(--border)] bg-[var(--card)] px-1.5 py-0.5 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[9.5px] md:inline dark:border-white/15 dark:bg-white/[0.06] dark:text-white/75">
                 Ctrl K
               </kbd>
             </button>
@@ -137,7 +137,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
                   </span>
                   <Badge
                     variant={user.role === "admin" ? "warm" : "primary"}
-                    className="font-[family-name:var(--font-bitcount)] text-[9px] uppercase"
+                    className="font-[family-name:var(--font-space)] font-semibold tracking-wider text-[9px] uppercase"
                   >
                     {user.role}
                   </Badge>

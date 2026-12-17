@@ -94,7 +94,7 @@ export function LiquidTabs<T extends string = string>({
               {tab.badge !== undefined ? (
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-[1px] font-[family-name:var(--font-bitcount)] text-[10px]",
+                    "rounded-full px-1.5 py-[1px] font-[family-name:var(--font-space)] font-semibold tabular-nums text-[10px]",
                     active
                       ? "bg-[#8db9f0]/25 text-[#2563eb] dark:bg-[#8db9f0]/20 dark:text-[#8db9f0]"
                       : "bg-[var(--surface)]/80 text-[var(--muted-foreground)] dark:bg-white/[0.06] dark:text-white/60"

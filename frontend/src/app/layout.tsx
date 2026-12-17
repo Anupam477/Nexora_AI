@@ -6,6 +6,7 @@ import {
   JetBrains_Mono,
   Outfit,
   Plus_Jakarta_Sans,
+  Space_Grotesk,
   Ubuntu,
 } from "next/font/google";
 
@@ -33,6 +34,12 @@ const crimsonText = Crimson_Text({
   weight: ["400", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-crimson",
+  subsets: ["latin"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-space",
   subsets: ["latin"],
 });
 
@@ -95,7 +102,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${inter.variable} ${plusJakarta.variable} ${bitcountGrid.variable} ${crimsonText.variable} ${outfit.variable} ${ubuntu.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${plusJakarta.variable} ${bitcountGrid.variable} ${crimsonText.variable} ${spaceGrotesk.variable} ${outfit.variable} ${ubuntu.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground overflow-x-hidden">
         <ThemeProvider>

@@ -117,7 +117,7 @@ export function AppSidebar({
                       {user?.full_name ?? "Workspace User"}
                     </p>
                     {user?.role ? (
-                      <span className="shrink-0 rounded-full bg-[#8db9f0]/20 px-1.5 py-[1px] font-[family-name:var(--font-bitcount)] text-[8.5px] font-semibold text-[#2563eb] uppercase dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
+                      <span className="shrink-0 rounded-full bg-[#8db9f0]/20 px-1.5 py-[1px] font-[family-name:var(--font-space)] font-semibold text-[8.5px] font-semibold text-[#2563eb] uppercase dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                         {user.role}
                       </span>
                     ) : null}
@@ -150,7 +150,7 @@ function SidebarGroup({
   return (
     <div className="space-y-1">
       {!collapsed ? (
-        <p className="px-3 pb-1.5 font-[family-name:var(--font-bitcount)] text-[10px] font-medium tracking-[0.14em] text-[var(--muted-foreground)] uppercase dark:text-white/45">
+        <p className="px-3 pb-1.5 font-[family-name:var(--font-space)] font-semibold text-[10px] font-medium tracking-[0.14em] text-[var(--muted-foreground)] uppercase dark:text-white/45">
           {label}
         </p>
       ) : null}
