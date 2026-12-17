@@ -48,12 +48,12 @@ export default function OfflinePage() {
               )}
             </div>
 
-            <Badge variant={online ? "success" : "warm"} className="font-[family-name:var(--font-bitcount)] text-[10px]">
+            <Badge variant={online ? "success" : "warm"} className="font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10px]">
               {online ? "CONNECTION RESTORED" : "OFFLINE FALLBACK"}
             </Badge>
 
             <div className="space-y-2">
-              <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-[var(--foreground)] dark:text-white">
+              <h1 className="font-[family-name:var(--font-crimson)] text-2xl font-bold text-[var(--foreground)] dark:text-white">
                 {online ? "You Are Back Online!" : "Internet Connection Unavailable"}
               </h1>
               <p className="text-sm leading-relaxed text-[var(--muted-foreground)]">

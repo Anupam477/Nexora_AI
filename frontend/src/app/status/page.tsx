@@ -77,14 +77,14 @@ export default function StatusPage() {
           />
           <div className="relative z-10 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+              <Badge variant="primary" className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px]">
                 System Health & Diagnostics
               </Badge>
-              <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+              <Badge variant="warm" className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px]">
                 FASTAPI · POSTGRESQL · PGVECTOR
               </Badge>
             </div>
-            <h1 className="font-[family-name:var(--font-outfit)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl dark:text-white">
+            <h1 className="font-[family-name:var(--font-crimson)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-3xl dark:text-white">
               Nexora AI Infrastructure Status
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)] dark:text-white/65">

@@ -100,7 +100,7 @@ export function ChatMessageItem({
             </span>
             <Badge
               variant={message.is_grounded ? "success" : "warm"}
-              className="gap-1 px-2 py-0 font-[family-name:var(--font-bitcount)] text-[9.5px]"
+              className="gap-1 px-2 py-0 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px]"
             >
               {message.is_grounded ? (
                 <>
@@ -115,7 +115,7 @@ export function ChatMessageItem({
               )}
             </Badge>
             {message.latency_ms !== null ? (
-              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)]">
+              <span className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] text-[var(--muted-foreground)]">
                 {(message.latency_ms / 1000).toFixed(2)}s
               </span>
             ) : null}
@@ -151,7 +151,7 @@ export function ChatMessageItem({
 
           {displayCitations.length > 0 ? (
             <div className="mt-3.5 border-t border-[var(--border)]/60 pt-2.5 dark:border-white/[0.08]">
-              <p className="mb-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
+              <p className="mb-2 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Verified Sources ({displayCitations.length})
               </p>
               <div className="flex flex-wrap gap-1.5">

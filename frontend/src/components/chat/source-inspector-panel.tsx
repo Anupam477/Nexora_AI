@@ -60,11 +60,11 @@ export function SourceInspectorPanel({
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--primary)]/15 text-[var(--primary-deep)]">
             <BookOpenCheck className="h-3.5 w-3.5" />
           </span>
-          <h3 className="font-[family-name:var(--font-bitcount)] text-[11px] font-medium tracking-wider text-[var(--foreground)] uppercase dark:text-white">
+          <h3 className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[11px] font-medium tracking-wider text-[var(--foreground)] uppercase dark:text-white">
             Source Inspector
           </h3>
         </div>
-        <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+        <Badge variant="surface" className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px]">
           {citations.length} {citations.length === 1 ? "Source" : "Sources"}
         </Badge>
       </div>
@@ -121,10 +121,10 @@ export function SourceInspectorPanel({
                     onClick={() => onSelectCitation(item.citation_label)}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left cursor-pointer"
                   >
-                    <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+                    <Badge variant="primary" className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px]">
                       {item.citation_label}
                     </Badge>
-                    <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+                    <Badge variant="warm" className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px]">
                       {item.sheet_name
                         ? `Sheet: ${item.sheet_name}`
                         : `Page ${item.page_number}`}
@@ -132,7 +132,7 @@ export function SourceInspectorPanel({
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <span className="rounded-md bg-[var(--surface)] px-1.5 py-0.5 font-[family-name:var(--font-bitcount)] text-[10px] font-semibold text-[var(--primary-deep)]">
+                    <span className="rounded-md bg-[var(--surface)] px-1.5 py-0.5 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] font-semibold text-[var(--primary-deep)]">
                       {scorePct}%
                     </span>
                     <button

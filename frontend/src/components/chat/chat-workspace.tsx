@@ -439,7 +439,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                         <p className="truncate font-[family-name:var(--font-outfit)] text-xs font-semibold text-[var(--foreground)] dark:text-white">
                           {convo.title}
                         </p>
-                        <p className="mt-0.5 font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)]">
+                        <p className="mt-0.5 font-[family-name:var(--font-space)] font-medium tracking-wide text-[10px] text-[var(--muted-foreground)]">
                           {convo.message_count} msgs · {formatRelativeTime(convo.updated_at)}
                         </p>
                       </button>
@@ -509,7 +509,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   {activeTitle}
                 </h2>
                 {messages.length > 0 ? (
-                  <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-2 py-0.5 font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] sm:inline-block dark:bg-white/[0.06] dark:text-white/65">
+                  <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] px-2 py-0.5 font-[family-name:var(--font-space)] font-medium tracking-wide text-[10px] text-[var(--muted-foreground)] sm:inline-block dark:bg-white/[0.06] dark:text-white/65">
                     {messages.length} msgs
                   </span>
                 ) : null}
@@ -561,7 +561,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   <Sparkles className="h-7 w-7" />
                 </motion.div>
 
-                <Badge variant="primary" className="mt-4 font-[family-name:var(--font-bitcount)] text-[10px]">
+                <Badge variant="primary" className="mt-4 font-[family-name:var(--font-space)] font-medium tracking-wide text-[10px]">
                   {indexedDocs.length} Indexed Document(s) Ready
                 </Badge>
 
@@ -701,17 +701,17 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   <button
                     type="button"
                     onClick={() => setScopeOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)]/75 bg-[var(--surface)]/75 px-2.5 py-0.5 font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[var(--foreground)] hover:bg-[var(--surface)] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-white/85 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full border border-[var(--border)]/75 bg-[var(--surface)]/75 px-2.5 py-0.5 font-[family-name:var(--font-space)] font-medium tracking-wide text-[10px] font-medium text-[var(--foreground)] hover:bg-[var(--surface)] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-white/85 cursor-pointer"
                   >
                     <Filter className="h-2.5 w-2.5 text-[#2563eb] dark:text-[#8db9f0]" />
                     {scopeLabel}
                   </button>
                   <span className="hidden sm:inline">
-                    <kbd className="rounded-full border border-[var(--border)] px-1.5 font-[family-name:var(--font-bitcount)] text-[9.5px] dark:border-white/15">
+                    <kbd className="rounded-full border border-[var(--border)] px-1.5 font-[family-name:var(--font-space)] font-medium tracking-wide text-[9.5px] dark:border-white/15">
                       Enter
                     </kbd>{" "}
                     to send ·{" "}
-                    <kbd className="rounded-full border border-[var(--border)] px-1.5 font-[family-name:var(--font-bitcount)] text-[9.5px] dark:border-white/15">
+                    <kbd className="rounded-full border border-[var(--border)] px-1.5 font-[family-name:var(--font-space)] font-medium tracking-wide text-[9.5px] dark:border-white/15">
                       Shift+Enter
                     </kbd>{" "}
                     newline

@@ -265,7 +265,7 @@ export function DocumentsView() {
                                     ? "danger"
                                     : "surface"
                             }
-                            className="font-[family-name:var(--font-bitcount)] text-[10px]"
+                            className="font-[family-name:var(--font-space)] font-medium tabular-nums text-[10px]"
                           >
                             {doc.rag_status === "indexed"
                               ? `Vectors: ${doc.indexed_chunks}`
@@ -277,7 +277,7 @@ export function DocumentsView() {
                           </Badge>
                         </div>
 
-                        <p className="truncate font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
+                        <p className="truncate font-[family-name:var(--font-space)] font-medium tabular-nums text-[10.5px] text-[var(--muted-foreground)]">
                           {doc.filename} · {formatBytes(doc.file_size)} ·{" "}
                           {doc.total_pages}{" "}
                           {doc.file_type === "xlsx" ? "sheet(s)" : "page(s)"} ·{" "}

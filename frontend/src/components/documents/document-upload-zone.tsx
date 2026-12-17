@@ -130,15 +130,15 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+            <Badge variant="surface" className="font-[family-name:var(--font-space)] font-semibold tabular-nums text-[10px]">
               <FileText className="h-3 w-3 text-[#2563eb] dark:text-[#8db9f0]" />
               .PDF
             </Badge>
-            <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+            <Badge variant="surface" className="font-[family-name:var(--font-space)] font-semibold tabular-nums text-[10px]">
               <FileText className="h-3 w-3 text-[#2563eb] dark:text-[#8db9f0]" />
               .DOCX
             </Badge>
-            <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+            <Badge variant="warm" className="font-[family-name:var(--font-space)] font-semibold tabular-nums text-[10px]">
               <FileSpreadsheet className="h-3 w-3" />
               .XLSX
             </Badge>
@@ -172,7 +172,7 @@ export function DocumentUploadZone({ onUploaded }: DocumentUploadZoneProps) {
                 <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] dark:text-white">
                   {selectedFile.name}
                 </p>
-                <p className="font-[family-name:var(--font-bitcount)] text-[11px] text-[var(--muted-foreground)]">
+                <p className="font-[family-name:var(--font-space)] font-semibold tabular-nums text-[11px] text-[var(--muted-foreground)]">
                   {formatBytes(selectedFile.size)}
                 </p>
               </div>

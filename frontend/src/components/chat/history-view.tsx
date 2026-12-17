@@ -167,10 +167,10 @@ export function HistoryView() {
                         <h3 className="truncate font-[family-name:var(--font-outfit)] text-[15px] font-bold text-[var(--foreground)] dark:text-white">
                           {item.title}
                         </h3>
-                        <Badge variant="surface" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+                        <Badge variant="surface" className="font-[family-name:var(--font-space)] font-medium tabular-nums text-[10px]">
                           {item.message_count} messages
                         </Badge>
-                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
+                        <span className="font-[family-name:var(--font-space)] font-medium tabular-nums text-[10.5px] text-[var(--muted-foreground)]">
                           {formatRelativeTime(item.updated_at)}
                         </span>
                       </div>

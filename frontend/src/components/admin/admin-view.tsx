@@ -201,10 +201,10 @@ export function AdminView() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Card>
             <CardContent className="pt-5">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 Users ({overview.active_users} Active)
               </span>
-              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+              <p className="mt-2 font-[family-name:var(--font-space)] tabular-nums text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_users}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -215,10 +215,10 @@ export function AdminView() {
 
           <Card>
             <CardContent className="pt-5">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 Total Documents
               </span>
-              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+              <p className="mt-2 font-[family-name:var(--font-space)] tabular-nums text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_documents}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -229,10 +229,10 @@ export function AdminView() {
 
           <Card>
             <CardContent className="pt-5">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 AI Conversations
               </span>
-              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+              <p className="mt-2 font-[family-name:var(--font-space)] tabular-nums text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_conversations}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -243,10 +243,10 @@ export function AdminView() {
 
           <Card>
             <CardContent className="pt-5">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                 Active Share Grants
               </span>
-              <p className="mt-2 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+              <p className="mt-2 font-[family-name:var(--font-space)] tabular-nums text-3xl font-semibold text-[var(--foreground)] dark:text-white">
                 {overview.total_permissions}
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -337,7 +337,7 @@ export function AdminView() {
                         </span>
                         <Badge
                           variant={u.role === "admin" ? "warm" : "primary"}
-                          className="font-[family-name:var(--font-bitcount)] text-[10px] uppercase"
+                          className="font-[family-name:var(--font-space)] tabular-nums text-[10px] uppercase"
                         >
                           {u.role}
                         </Badge>
@@ -350,7 +350,7 @@ export function AdminView() {
                           </Badge>
                         ) : null}
                       </div>
-                      <p className="truncate font-[family-name:var(--font-bitcount)] text-[11px] text-[var(--muted-foreground)]">
+                      <p className="truncate font-[family-name:var(--font-space)] tabular-nums text-[11px] text-[var(--muted-foreground)]">
                         {u.email} · {u.document_count} docs · {u.conversation_count} chats ·
                         Joined {formatRelativeTime(u.created_at)}
                       </p>

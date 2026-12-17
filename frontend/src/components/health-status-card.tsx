@@ -81,7 +81,7 @@ export function HealthStatusCard() {
         {/* Card 1: FastAPI Backend */}
         <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
               <Server className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
               Backend API
             </span>
@@ -90,7 +90,7 @@ export function HealthStatusCard() {
           <p className="mt-3 font-[family-name:var(--font-outfit)] text-base font-bold text-[var(--foreground)] dark:text-white">
             {data ? `${data.app_name} v${data.version}` : "FastAPI (Port 8000)"}
           </p>
-          <p className="mt-1 font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
+          <p className="mt-1 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10.5px] text-[var(--muted-foreground)]">
             GET /api/v1/health
           </p>
         </div>
@@ -98,7 +98,7 @@ export function HealthStatusCard() {
         {/* Card 2: PostgreSQL + pgvector */}
         <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
               <Database className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
               PostgreSQL + pgvector
             </span>
@@ -124,7 +124,7 @@ export function HealthStatusCard() {
         {/* Card 3: Gemini AI Config */}
         <div className="rounded-2xl border border-[var(--warm)]/45 bg-[var(--warm)]/15 p-4 dark:border-[#f5b69e]/25 dark:bg-[#f5b69e]/[0.06]">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
+            <span className="inline-flex items-center gap-2 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10px] font-medium uppercase tracking-wider text-[var(--muted-foreground)]">
               <Sparkles className="h-4 w-4 text-[var(--warm-foreground)] dark:text-[var(--warm)]" />
               Gemini AI Key
             </span>
