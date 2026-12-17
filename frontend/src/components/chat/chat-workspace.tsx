@@ -5,14 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
-  ArrowRight,
   ArrowUp,
   BookOpen,
   Check,
-  FileSearch,
   Filter,
   FolderOpen,
-  ListChecks,
   MessageSquarePlus,
   MessagesSquare,
   Pencil,
@@ -60,24 +57,6 @@ import type { DocumentItem } from "@/types/document";
 interface ChatWorkspaceProps {
   initialConversationId?: string;
 }
-
-const STARTER_PROMPTS = [
-  {
-    icon: Sparkles,
-    label: "Executive Summary",
-    prompt: "Summarize the key takeaways from my uploaded documents.",
-  },
-  {
-    icon: FileSearch,
-    label: "Key Metrics & Figures",
-    prompt: "What important metrics, dates, or financial numbers are mentioned?",
-  },
-  {
-    icon: ListChecks,
-    label: "Policies & Action Items",
-    prompt: "List any policies, rules, or action items found in these files.",
-  },
-];
 
 const noopSubscribe = () => () => {};
 
@@ -639,41 +618,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                     <FolderOpen className="h-4 w-4" />
                     Upload & Index Documents
                   </Link>
-                ) : (
-                  <div className="mt-6 grid w-full gap-3 sm:grid-cols-3">
-                    {STARTER_PROMPTS.map((item, idx) => {
-                      const PromptIcon = item.icon;
-                      return (
-                        <motion.button
-                          key={item.prompt}
-                          type="button"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.22, delay: 0.06 * idx }}
-                          whileHover={{ y: -2 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => void handleSendQuestion(item.prompt)}
-                          className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border)]/85 bg-white/75 p-4 text-left transition-all hover:border-[var(--primary)]/80 dark:border-white/[0.09] dark:bg-white/[0.03] dark:hover:border-white/25 dark:hover:bg-white/[0.05] cursor-pointer"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] shadow-xs dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
-                                <PromptIcon className="h-3.5 w-3.5" />
-                              </span>
-                              <ArrowRight className="h-3.5 w-3.5 text-[var(--muted-foreground)] opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
-                            </div>
-                            <p className="mt-2.5 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
-                              {item.label}
-                            </p>
-                            <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted-foreground)]">
-                              {item.prompt}
-                            </p>
-                          </div>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                )}
+                ) : null}
               </motion.div>
             ) : (
               <div className="mx-auto w-full max-w-3xl space-y-6">
