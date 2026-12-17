@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -22,6 +22,11 @@ import {
   X,
 } from "lucide-react";
 
+import {
+  AuthCompanionOrb,
+  type CompanionMood,
+} from "@/components/auth/auth-companion-orb";
+import { useAuth } from "@/components/auth/auth-provider";
 import {
   ChatMessageItem,
   ChatThinkingIndicator,
@@ -74,6 +79,19 @@ const STARTER_PROMPTS = [
   },
 ];
 
+const noopSubscribe = () => () => {};
+
+function getGreetingSnapshot(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good Morning";
+  if (hour < 17) return "Good Afternoon";
+  return "Good Evening";
+}
+
+function getGreetingServerSnapshot(): string {
+  return "Good Day";
+}
+
 function createOptimisticUserMessage(
   seq: number,
   convoId: string | null,
@@ -110,9 +128,18 @@ function getLatestCitationsState(msgs: ChatMessage[]): {
  */
 export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const tempSeqRef = useRef(0);
+
+  const greeting = useSyncExternalStore(
+    noopSubscribe,
+    getGreetingSnapshot,
+    getGreetingServerSnapshot
+  );
+  const [composerFocused, setComposerFocused] = useState(false);
+  const [desktopInspectorOpen, setDesktopInspectorOpen] = useState(false);
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [threadSearch, setThreadSearch] = useState("");
@@ -201,6 +228,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
   const handleOpenConversation = async (convoId: string) => {
     setThreadsDrawerOpen(false);
+    setDesktopInspectorOpen(false);
     setLoadingThread(true);
     setError(null);
     setLastRewrittenQuery(null);
@@ -222,6 +250,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
   const handleNewChat = () => {
     setThreadsDrawerOpen(false);
+    setDesktopInspectorOpen(false);
     setActiveConvoId(null);
     setActiveTitle("New Conversation");
     setMessages([]);
@@ -481,6 +510,18 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       ? `${selectedDocIds.length} Doc(s)`
       : `All Indexed (${indexedDocs.length})`;
 
+  const firstName = user?.full_name?.trim().split(/\s+/)[0] || "there";
+  const isTyping = (composerFocused || question.trim().length > 0) && !sending;
+  const orbMood: CompanionMood = sending
+    ? "thinking"
+    : isTyping
+      ? "typing"
+      : "idle";
+  const orbLookX = isTyping
+    ? Math.min(1, question.length / 42) * 1.5 - 0.75
+    : 0;
+  const showDesktopInspector = activeCitations.length > 0 || desktopInspectorOpen;
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-[calc(100dvh-10.25rem)] min-h-[520px] overflow-hidden rounded-[28px] border border-[var(--border)]/90 bg-white/90 shadow-[0_20px_50px_-24px_rgba(37,79,141,0.18),inset_0_1px_1px_rgba(255,255,255,0.95)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-[#090b11]/88 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.88),inset_0_0_28px_rgba(255,255,255,0.035)]">
@@ -489,7 +530,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           {renderThreadsList("desktop")}
         </aside>
 
-        {/* Center Pane: Conversation & Composer */}
+        {/* Center Pane: Centered Conversation & Composer */}
         <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Chat Top Header */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/75 bg-white/70 px-4 py-2.5 backdrop-blur-md dark:border-white/[0.08] dark:bg-white/[0.02]">
@@ -504,6 +545,13 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 <MessagesSquare className="h-3.5 w-3.5" />
                 Chats
               </Button>
+              {messages.length > 0 ? (
+                <AuthCompanionOrb
+                  size="sm"
+                  mood={isTyping ? "typing" : "idle"}
+                  lookX={orbLookX}
+                />
+              ) : null}
               <div className="flex min-w-0 items-center gap-2">
                 <h2 className="truncate font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
                   {activeTitle}
@@ -530,8 +578,14 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setSourcesDrawerOpen(true)}
-                className="xl:hidden"
+                onClick={() => {
+                  if (typeof window !== "undefined" && window.innerWidth >= 1280) {
+                    setDesktopInspectorOpen((prev) => !prev);
+                  } else {
+                    setSourcesDrawerOpen(true);
+                  }
+                }}
+                className={activeCitations.length === 0 ? "xl:inline-flex" : "xl:hidden"}
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 Sources ({activeCitations.length})
@@ -542,35 +596,35 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           {/* Messages Stream */}
           <div
             ref={scrollRef}
-            className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-6 sm:px-6"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-6"
           >
             {loadingThread ? (
-              <LoadingState label="Loading conversation..." rows={3} />
+              <div className="mx-auto w-full max-w-3xl">
+                <LoadingState label="Loading conversation..." rows={3} />
+              </div>
             ) : messages.length === 0 ? (
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-4 text-center"
+                transition={{ duration: 0.28 }}
+                className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center justify-center py-4 text-center"
               >
-                <motion.div
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-                  className="flex h-14 w-14 items-center justify-center rounded-3xl border border-[var(--primary)]/40 bg-gradient-to-br from-[#8db9f0]/35 via-[#e9e8f8]/70 to-[#f5b69e]/40 text-[var(--primary-deep)] shadow-sm"
-                >
-                  <Sparkles className="h-7 w-7" />
-                </motion.div>
+                <AuthCompanionOrb size="lg" mood={orbMood} lookX={orbLookX} />
 
-                <Badge variant="primary" className="mt-4 font-[family-name:var(--font-space)] font-medium tracking-wide text-[10px]">
-                  {indexedDocs.length} Indexed Document(s) Ready
-                </Badge>
-
-                <h3 className="mt-3 font-[family-name:var(--font-crimson)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-[1.75rem] dark:text-white">
-                  Ask <span className="italic text-[#2563eb] dark:text-[#8db9f0]">Nexora AI</span> Anything in Your Docs
+                <h3 className="mt-3 font-[family-name:var(--font-crimson)] text-[1.65rem] leading-[1.18] font-bold tracking-tight text-[var(--foreground)] sm:text-[2.1rem] dark:text-white">
+                  <span className="block">
+                    {greeting}, {firstName}
+                  </span>
+                  <span className="mt-0.5 block">
+                    How Can I{" "}
+                    <span className="italic font-semibold text-[#2563eb] dark:text-[#8db9f0]">
+                      Assist You Today?
+                    </span>
+                  </span>
                 </h3>
-                <p className="mt-1.5 max-w-md font-[family-name:var(--font-ubuntu)] text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
+                <p className="mt-2 max-w-md font-[family-name:var(--font-ubuntu)] text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
                   {indexedDocs.length > 0
-                    ? "Answers are strictly grounded in your uploaded PDFs, DOCX, and Excel sheets with clickable source citations."
+                    ? "Grounded answers from your indexed PDFs, DOCX, and Excel files with verified citations."
                     : "No indexed documents available yet. Upload and index files first to start cited Q&A."}
                 </p>
 
@@ -593,9 +647,9 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                         <motion.button
                           key={item.prompt}
                           type="button"
-                          initial={{ opacity: 0, y: 10 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.25, delay: 0.08 * idx }}
+                          transition={{ duration: 0.22, delay: 0.06 * idx }}
                           whileHover={{ y: -2 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={() => void handleSendQuestion(item.prompt)}
@@ -622,7 +676,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 )}
               </motion.div>
             ) : (
-              <div className="mx-auto max-w-3xl space-y-6">
+              <div className="mx-auto w-full max-w-3xl space-y-6">
                 <AnimatePresence initial={false}>
                   {messages.map((msg) => (
                     <ChatMessageItem
@@ -684,6 +738,8 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 ref={textareaRef}
                 rows={1}
                 value={question}
+                onFocus={() => setComposerFocused(true)}
+                onBlur={() => setComposerFocused(false)}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -738,14 +794,16 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
           </div>
         </section>
 
-        {/* Right Pane: Desktop Source Inspector */}
-        <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)]/75 bg-[var(--surface)]/30 xl:flex xl:flex-col dark:border-white/[0.08] dark:bg-white/[0.015]">
-          <SourceInspectorPanel
-            citations={activeCitations}
-            selectedLabel={selectedCitationLabel}
-            onSelectCitation={(label) => setSelectedCitationLabel(label)}
-          />
-        </aside>
+        {/* Right Pane: Desktop Source Inspector (auto-shown when sources exist or toggled) */}
+        {showDesktopInspector ? (
+          <aside className="hidden w-80 min-h-0 shrink-0 border-l border-[var(--border)]/75 bg-[var(--surface)]/30 xl:flex xl:flex-col dark:border-white/[0.08] dark:bg-white/[0.015]">
+            <SourceInspectorPanel
+              citations={activeCitations}
+              selectedLabel={selectedCitationLabel}
+              onSelectCitation={(label) => setSelectedCitationLabel(label)}
+            />
+          </aside>
+        ) : null}
 
         {/* Document Scope Filter Dialog */}
         <Dialog

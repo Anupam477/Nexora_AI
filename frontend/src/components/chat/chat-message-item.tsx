@@ -7,9 +7,9 @@ import {
   CheckCircle2,
   Copy,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 
+import { AuthCompanionOrb } from "@/components/auth/auth-companion-orb";
 import { ChatMarkdown } from "@/components/chat/chat-markdown";
 import { Badge } from "@/components/ui/badge";
 import { getDocumentFileIcon } from "@/lib/document-ui";
@@ -86,9 +86,9 @@ export function ChatMessageItem({
       transition={{ duration: 0.28, ease: "easeOut" }}
       className="group flex items-start gap-3 sm:gap-3.5"
     >
-      {/* Assistant Avatar Emblem */}
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--primary)]/40 bg-gradient-to-br from-[#8db9f0]/30 via-[#e9e8f8]/40 to-[#f5b69e]/30 text-[var(--primary-deep)] shadow-xs">
-        <Sparkles className="h-4 w-4" />
+      {/* Clean Login-Style Companion Orb Avatar */}
+      <div className="shrink-0">
+        <AuthCompanionOrb size="sm" mood="idle" />
       </div>
 
       {/* Editorial Assistant Response Surface */}
@@ -207,7 +207,7 @@ const THINKING_STAGES = [
   "Composing grounded response...",
 ];
 
-/** Multi-stage animated RAG thinking indicator while AI retrieves and synthesizes answer */
+/** Multi-stage animated RAG thinking indicator with cycling orb expressions */
 export function ChatThinkingIndicator() {
   const [stageIdx, setStageIdx] = useState(0);
 
@@ -220,26 +220,23 @@ export function ChatThinkingIndicator() {
 
   return (
     <motion.div
+      data-testid="chat-thinking-indicator"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={{ duration: 0.2 }}
-      className="flex items-start gap-3 sm:gap-3.5"
+      className="flex items-center gap-3 sm:gap-3.5"
     >
-      <motion.div
-        animate={{ scale: [1, 1.08, 1], rotate: [0, 8, -8, 0] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--primary)]/45 bg-gradient-to-br from-[#8db9f0]/35 via-[#e9e8f8]/45 to-[#f5b69e]/35 text-[var(--primary-deep)] shadow-xs"
-      >
-        <Sparkles className="h-4 w-4" />
-      </motion.div>
+      <div className="shrink-0">
+        <AuthCompanionOrb size="sm" mood="thinking" />
+      </div>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-[var(--primary)]/35 bg-[var(--surface)]/55 px-4 py-3">
+      <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--primary)]/35 bg-[var(--surface)]/55 px-4 py-2.5 dark:border-white/[0.1] dark:bg-white/[0.04]">
         <div className="flex items-center gap-1">
           {[0, 1, 2].map((dot) => (
             <motion.span
               key={dot}
-              animate={{ y: [0, -4, 0], opacity: [0.45, 1, 0.45] }}
+              animate={{ y: [0, -3.5, 0], opacity: [0.45, 1, 0.45] }}
               transition={{
                 duration: 0.9,
                 repeat: Infinity,
@@ -247,22 +244,22 @@ export function ChatThinkingIndicator() {
                 ease: "easeInOut",
               }}
               className={cn(
-                "h-2 w-2 rounded-full",
+                "h-1.5 w-1.5 rounded-full",
                 dot === 2 ? "bg-[var(--warm)]" : "bg-[var(--primary)]"
               )}
             />
           ))}
         </div>
 
-        <div className="min-w-[190px] overflow-hidden">
+        <div className="min-w-[180px] overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.p
               key={stageIdx}
-              initial={{ opacity: 0, y: 5 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -5 }}
+              exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.2 }}
-              className="text-xs font-medium text-[var(--muted-foreground)]"
+              className="font-[family-name:var(--font-ubuntu)] text-xs font-medium text-[var(--muted-foreground)] dark:text-white/75"
             >
               {THINKING_STAGES[stageIdx]}
             </motion.p>
