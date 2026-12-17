@@ -64,6 +64,26 @@ _STOPWORDS = frozenset(
 _AMBIGUOUS_REFS = frozenset(
     {"it", "its", "that", "this", "those", "these", "they", "them", "their", "same", "above"}
 )
+_FOLLOWUP_CUES = _AMBIGUOUS_REFS | frozenset(
+    {
+        "about",
+        "more",
+        "else",
+        "explain",
+        "compare",
+        "summarize",
+        "why",
+        "how",
+        "what",
+        "which",
+        "where",
+        "when",
+        "who",
+        "and",
+        "also",
+        "then",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -101,7 +121,9 @@ def needs_query_rewrite(
     if not chat_history:
         return False
     lowered_tokens = [tok.lower() for tok in _TOKEN_RE.findall(question)]
-    if len(lowered_tokens) <= 5:
+    if len(lowered_tokens) <= 5 and (
+        "?" in question or any(tok in _FOLLOWUP_CUES for tok in lowered_tokens)
+    ):
         return True
     return any(tok in _AMBIGUOUS_REFS for tok in lowered_tokens)
 
@@ -140,9 +162,11 @@ class GeminiQueryRewriter:
             for r, c in list(chat_history)[-4:]
         )
         prompt = (
-            "Rewrite the Current Question into a concise, self-contained search query "
-            "using the Conversation History so it can be searched without prior context. "
-            "Return ONLY the rewritten search query, nothing else.\n\n"
+            "If the Current Question is an incomplete follow-up that depends on Conversation History, "
+            "rewrite it into a concise self-contained search query. "
+            "If the Current Question is a greeting, small talk, or already a standalone new topic, "
+            "return the Current Question unchanged. "
+            "Return ONLY the final query text, nothing else.\n\n"
             f"Conversation History:\n{history_text}\n\n"
             f"Current Question: {cleaned}"
         )

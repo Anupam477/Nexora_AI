@@ -17,12 +17,13 @@ from app.api.v1.rag import _optional_embedder
 from app.core.config import get_settings
 from app.core.database import Base, get_db, get_session_factory
 from app.main import app
-from app.rag.advanced import AdvancedRetrievedChunk
+from app.rag.advanced import AdvancedRetrievedChunk, needs_query_rewrite
 from app.rag.embeddings import build_fast_thinking_config, l2_normalize
 from app.rag.retriever import RetrievedChunk
 from app.services.chat_service import (
     _extract_cited_answer_and_citations,
     _has_relevant_chunks,
+    _is_casual_chat_message,
 )
 
 
@@ -386,3 +387,15 @@ def test_weak_noise_filtering_and_thinking_config() -> None:
     assert cfg3 is not None and cfg3.thinking_level is not None
     cfg25 = build_fast_thinking_config("gemini-2.5-flash")
     assert cfg25 is not None and cfg25.thinking_budget == 0
+
+
+def test_casual_typo_detection_and_rewrite_guard() -> None:
+    """Repeated-letter greeting typos skip RAG and standalone words do not falsely rewrite."""
+    for greeting in ("heelo", "helloooo", "heelo bro", "hiiii", "hmmm", "okkk"):
+        assert _is_casual_chat_message(greeting) is True
+    assert _is_casual_chat_message("summarize Q4 PDF") is False
+
+    history = [("user", "What is Nexora RAG architecture?")]
+    assert needs_query_rewrite("heelo", history) is False
+    assert needs_query_rewrite("today weather", history) is False
+    assert needs_query_rewrite("What about EMEA?", history) is True

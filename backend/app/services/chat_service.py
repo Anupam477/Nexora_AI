@@ -40,6 +40,7 @@ OUT_OF_CONTEXT_REPLY = (
 )
 
 _NON_ALNUM_RE = re.compile(r"[^\w\s]")
+_REPEAT_CHAR_RE = re.compile(r"(.)\1+")
 _DOC_INTENT_KEYWORDS = frozenset(
     {
         "doc",
@@ -111,8 +112,23 @@ _CASUAL_PHRASES = frozenset(
         "okay thanks",
         "thx",
         "ty",
+        "thankyou",
         "ok",
         "okay",
+        "k",
+        "hm",
+        "haan",
+        "han",
+        "ha",
+        "hy",
+        "hye",
+        "gm",
+        "gn",
+        "good mrng",
+        "acha",
+        "achha",
+        "suno",
+        "bro",
         "cool",
         "nice",
         "great",
@@ -145,8 +161,10 @@ _CASUAL_PHRASES = frozenset(
 _GREETING_STARTERS = (
     "hi ",
     "hlo ",
+    "helo ",
     "hello ",
     "hey ",
+    "hy ",
     "namaste ",
     "good morning ",
     "good afternoon ",
@@ -155,15 +173,19 @@ _GREETING_STARTERS = (
 
 
 def _is_casual_chat_message(question: str) -> bool:
-    """Detect pure greetings and small-talk that never need document retrieval."""
+    """Detect pure greetings and small-talk (including repeated-letter typos) without RAG."""
     normalized = " ".join(_NON_ALNUM_RE.sub(" ", question.lower()).split())
     if not normalized:
         return False
-    if normalized in _CASUAL_PHRASES:
+    collapsed = _REPEAT_CHAR_RE.sub(r"\1", normalized)
+    if normalized in _CASUAL_PHRASES or collapsed in _CASUAL_PHRASES:
         return True
     words = normalized.split()
     if len(words) <= 5 and not (_DOC_INTENT_KEYWORDS & set(words)):
-        return any(normalized.startswith(prefix) for prefix in _GREETING_STARTERS)
+        return any(
+            normalized.startswith(prefix) or collapsed.startswith(prefix)
+            for prefix in _GREETING_STARTERS
+        )
     return False
 
 
