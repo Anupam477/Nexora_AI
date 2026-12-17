@@ -9,7 +9,8 @@ export type CompanionMood =
   | "secret"
   | "peek"
   | "loading"
-  | "error";
+  | "error"
+  | "verified";
 
 interface AuthCompanionOrbProps {
   mood?: CompanionMood;
@@ -70,9 +71,11 @@ export function AuthCompanionOrb({
           background:
             mood === "error"
               ? "radial-gradient(circle, rgba(245,182,158,0.85) 0%, rgba(239,68,68,0.35) 70%, transparent 100%)"
-              : mood === "secret"
-                ? "radial-gradient(circle, rgba(245,182,158,0.65) 0%, rgba(141,185,240,0.45) 70%, transparent 100%)"
-                : "radial-gradient(circle, rgba(141,185,240,0.7) 0%, rgba(233,232,248,0.55) 55%, rgba(245,182,158,0.4) 100%)",
+              : mood === "verified"
+                ? "radial-gradient(circle, rgba(16,185,129,0.75) 0%, rgba(52,211,153,0.4) 65%, transparent 100%)"
+                : mood === "secret"
+                  ? "radial-gradient(circle, rgba(245,182,158,0.65) 0%, rgba(141,185,240,0.45) 70%, transparent 100%)"
+                  : "radial-gradient(circle, rgba(141,185,240,0.7) 0%, rgba(233,232,248,0.55) 55%, rgba(245,182,158,0.4) 100%)",
         }}
       />
 
@@ -110,7 +113,9 @@ export function AuthCompanionOrb({
           background:
             mood === "error"
               ? "radial-gradient(circle at 32% 28%, #fde2d8 0%, #f5b69e 35%, #d96b4d 85%, #8b2e1a 100%)"
-              : "radial-gradient(circle at 32% 28%, #eef6ff 0%, #8db9f0 32%, #597de2 70%, #3748a6 100%)",
+              : mood === "verified"
+                ? "radial-gradient(circle at 32% 28%, #ecfdf5 0%, #6ee7b7 32%, #10b981 74%, #065f46 100%)"
+                : "radial-gradient(circle at 32% 28%, #eef6ff 0%, #8db9f0 32%, #597de2 70%, #3748a6 100%)",
         }}
       >
         {/* Top-left Glossy Softbox Highlight */}
