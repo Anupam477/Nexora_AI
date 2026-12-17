@@ -1,51 +1,47 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Mail } from "lucide-react";
 
-import { AuthMiniOrb, type CompanionMood } from "@/components/auth/auth-companion-orb";
-import { useAuth } from "@/components/auth/auth-provider";
+import { AuthMiniOrb } from "@/components/auth/auth-companion-orb";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OtpVerificationStep } from "@/components/auth/otp-verification-step";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { FormField, Input } from "@/components/ui/input";
-import { requestEmailOtp } from "@/lib/api";
-import { getErrorMessage } from "@/lib/errors";
+import { useOtpAuthFlow } from "@/hooks/use-otp-auth-flow";
 import { cn } from "@/lib/utils";
-import type { OtpRequestResponse } from "@/types/auth";
 
 export default function SignupPage() {
-  const { verifyOtpSession, isAuthenticated, isLoading: authLoading } = useAuth();
-  const router = useRouter();
-
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [challenge, setChallenge] = useState<OtpRequestResponse | null>(null);
-  const [challengeNonce, setChallengeNonce] = useState(0);
-  const [otp, setOtp] = useState("");
   const [focusedField, setFocusedField] = useState<"name" | "email" | null>(null);
-  const [focusedOtpIdx, setFocusedOtpIdx] = useState<number | null>(null);
-  const [requesting, setRequesting] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!authLoading && isAuthenticated) {
-      router.replace("/dashboard");
-    }
-  }, [authLoading, isAuthenticated, router]);
+  const {
+    challenge,
+    challengeNonce,
+    otp,
+    setOtp,
+    stage,
+    focusedOtpIdx,
+    setFocusedOtpIdx,
+    requesting,
+    error,
+    clearError,
+    handleRequestOtp,
+    handleVerifyOtp,
+    handleContinue,
+    resetToEmail,
+    computeCompanionMood,
+  } = useOtpAuthFlow({
+    purpose: "signup",
+    redirectTo: "/dashboard",
+  });
 
-  const companionMood: CompanionMood =
-    requesting || verifying
-      ? "loading"
-      : error
-        ? "error"
-        : focusedField !== null || focusedOtpIdx !== null
-          ? "typing"
-          : "idle";
+  const isVerifyStage = challenge !== null;
+  const isVerifiedDone = stage === "verified";
+  const companionMood = computeCompanionMood(focusedField !== null);
 
   const activeTextLen =
     focusedField === "name"
@@ -61,103 +57,47 @@ export default function SignupPage() {
         ? Math.min(1, activeTextLen / 18) * 1.4 - 0.6
         : 0;
 
-  const handleRequestOtp = async (isResend = false) => {
-    setError(null);
-    const cleanedName = fullName.trim();
-    const cleanedEmail = email.trim();
-
-    if (cleanedName.length < 2) {
-      setError("Full name must be at least 2 characters.");
-      return;
-    }
-    if (!cleanedEmail || !cleanedEmail.includes("@")) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    setRequesting(true);
-    try {
-      const response = await requestEmailOtp({
-        purpose: "signup",
-        full_name: cleanedName,
-        email: cleanedEmail,
-      });
-      setChallenge(response);
-      setChallengeNonce((n) => n + 1);
-      if (isResend) {
-        setOtp("");
-      }
-    } catch (err) {
-      setError(
-        getErrorMessage(
-          err,
-          "Signup verification failed. Ensure backend server is running."
-        )
-      );
-    } finally {
-      setRequesting(false);
-    }
-  };
-
-  const handleVerifyOtp = async (codeOverride?: string) => {
-    if (!challenge) return;
-    setError(null);
-
-    const code = (codeOverride ?? otp).replace(/\D/g, "");
-    if (code.length !== 6) {
-      setError("Please enter the complete 6-digit verification code.");
-      return;
-    }
-
-    setVerifying(true);
-    try {
-      await verifyOtpSession({
-        purpose: "signup",
-        email: challenge.email,
-        otp: code,
-      });
-      router.replace("/dashboard");
-    } catch (err) {
-      setError(
-        getErrorMessage(err, "Invalid or expired verification code.")
-      );
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const isVerifyStage = challenge !== null;
-
   return (
     <AuthShell
-      badge={isVerifyStage ? "VERIFY EMAIL" : "CREATE ACCOUNT"}
-      title={isVerifyStage ? "Verify your email" : "Join Nexora AI"}
+      badge={
+        isVerifiedDone
+          ? "VERIFIED SECURE"
+          : isVerifyStage
+            ? "VERIFY EMAIL"
+            : "CREATE ACCOUNT"
+      }
+      title={
+        isVerifiedDone
+          ? "Verified successfully"
+          : isVerifyStage
+            ? "Verify your email"
+            : "Join Nexora AI"
+      }
       subtitle={
-        isVerifyStage
-          ? "Enter the 6-digit confirmation code to activate your Nexora AI account."
-          : "Create your passwordless workspace account verified via email OTP."
+        isVerifiedDone
+          ? "Your account is active. Redirecting to workspace..."
+          : isVerifyStage
+            ? "Enter the 6-digit confirmation code to activate your Nexora AI account."
+            : "Create your passwordless workspace account verified via email OTP."
       }
       companionMood={companionMood}
       lookX={lookX}
     >
-      {isVerifyStage ? (
+      {isVerifyStage && challenge ? (
         <OtpVerificationStep
           key={challengeNonce}
           challenge={challenge}
           otp={otp}
+          stage={stage}
           onOtpChange={(code) => {
             setOtp(code);
-            if (error) setError(null);
+            if (error) clearError();
           }}
           onSubmit={handleVerifyOtp}
-          onResend={() => handleRequestOtp(true)}
-          onChangeEmail={() => {
-            setChallenge(null);
-            setOtp("");
-            setError(null);
-          }}
+          onResend={() => handleRequestOtp({ email, fullName, isResend: true })}
+          onChangeEmail={resetToEmail}
+          onContinue={handleContinue}
           onFocusDigitChange={setFocusedOtpIdx}
-          submitting={verifying}
           resending={requesting}
           error={error}
           submitLabel="Verify & Create Account"
@@ -167,7 +107,7 @@ export default function SignupPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void handleRequestOtp(false);
+            void handleRequestOtp({ email, fullName, isResend: false });
           }}
           className="space-y-4"
         >
@@ -183,7 +123,7 @@ export default function SignupPage() {
               onBlur={() => setFocusedField(null)}
               onChange={(e) => {
                 setFullName(e.target.value);
-                if (error) setError(null);
+                if (error) clearError();
               }}
               placeholder="Anupam Kumar"
               className="h-11 rounded-xl bg-[var(--card)]"
@@ -201,7 +141,7 @@ export default function SignupPage() {
               onBlur={() => setFocusedField(null)}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (error) setError(null);
+                if (error) clearError();
               }}
               placeholder="anupam@nexora.ai"
               className="h-11 rounded-xl bg-[var(--card)]"
