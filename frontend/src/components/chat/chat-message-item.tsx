@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Copy,
   ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 
 import { AuthCompanionOrb } from "@/components/auth/auth-companion-orb";
@@ -99,7 +100,13 @@ export function ChatMessageItem({
               Nexora AI
             </span>
             <Badge
-              variant={message.is_grounded ? "success" : "warm"}
+              variant={
+                message.is_grounded
+                  ? "success"
+                  : message.model_name === "rag-guardrail"
+                    ? "warm"
+                    : "primary"
+              }
               className="gap-1 px-2 py-0 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px]"
             >
               {message.is_grounded ? (
@@ -107,10 +114,15 @@ export function ChatMessageItem({
                   <CheckCircle2 className="h-2.5 w-2.5" />
                   Document Grounded
                 </>
-              ) : (
+              ) : message.model_name === "rag-guardrail" ? (
                 <>
                   <ShieldAlert className="h-2.5 w-2.5" />
                   Out of Context
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-2.5 w-2.5" />
+                  General AI
                 </>
               )}
             </Badge>

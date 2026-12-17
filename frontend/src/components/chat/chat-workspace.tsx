@@ -603,8 +603,8 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                 </h3>
                 <p className="mt-2 max-w-md font-[family-name:var(--font-ubuntu)] text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
                   {indexedDocs.length > 0
-                    ? "Grounded answers from your indexed PDFs, DOCX, and Excel files with verified citations."
-                    : "No indexed documents available yet. Upload and index files first to start cited Q&A."}
+                    ? "Chat casually or ask grounded questions across your indexed PDFs, DOCX, and Excel files."
+                    : "Chat freely like an AI assistant, or upload PDFs, DOCX, and Excel files for cited document answers."}
                 </p>
 
                 {indexedDocs.length === 0 ? (
