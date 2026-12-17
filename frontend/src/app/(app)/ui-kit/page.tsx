@@ -103,7 +103,7 @@ export default function UiKitPage() {
       <Card tinted withGrid>
         <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1.5">
-            <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px]">
+            <Badge variant="primary" className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px]">
               <Layers className="h-3.5 w-3.5" />
               Studio Reference · UI Kit
             </Badge>
@@ -189,12 +189,12 @@ export default function UiKitPage() {
               <CardTitle>Studio 4-Font Typography Scale</CardTitle>
             </div>
             <CardDescription>
-              Crimson Text (Editorial Titles), Outfit (Nav &amp; UI), Ubuntu (Body Copy), and Bitcount Grid Double (KPIs &amp; Telemetry)
+              Crimson Text (Editorial Titles), Outfit (Nav &amp; UI), Ubuntu (Body Copy), and Space Grotesk (KPIs &amp; Telemetry)
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] text-[var(--muted-foreground)] uppercase">
                 Editorial Display · Crimson Text (Regular &amp; Italic)
               </span>
               <p className="mt-1 font-[family-name:var(--font-crimson)] text-2xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
@@ -203,7 +203,7 @@ export default function UiKitPage() {
             </div>
 
             <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] text-[var(--muted-foreground)] uppercase">
                 UI Controls &amp; Navigation · Outfit
               </span>
               <p className="mt-1 font-[family-name:var(--font-outfit)] text-lg font-bold tracking-tight text-[var(--foreground)] dark:text-white">
@@ -212,7 +212,7 @@ export default function UiKitPage() {
             </div>
 
             <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+              <span className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] text-[var(--muted-foreground)] uppercase">
                 Body &amp; Excerpts · Ubuntu
               </span>
               <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-sm leading-relaxed text-[var(--muted-foreground)] dark:text-white/70">
@@ -222,10 +222,10 @@ export default function UiKitPage() {
             </div>
 
             <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
-              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
-                Telemetry &amp; Eyebrows · Bitcount Grid Double
+              <span className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] text-[var(--muted-foreground)] uppercase">
+                Telemetry &amp; Eyebrows · Space Grotesk
               </span>
-              <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--foreground)] dark:text-[#8db9f0]">
+              <p className="mt-1 font-[family-name:var(--font-space)] font-semibold tracking-wide text-xs text-[var(--foreground)] dark:text-[#8db9f0]">
                 98.6% GROUNDED · PGVECTOR HNSW · [S1] PAGE 14
               </p>
             </div>

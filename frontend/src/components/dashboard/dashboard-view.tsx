@@ -18,7 +18,6 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
-  Sparkles,
   UploadCloud,
   UserCheck,
 } from "lucide-react";
@@ -202,18 +201,18 @@ export function DashboardView() {
           <CardContent className="flex flex-col gap-5 pt-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                {/* <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10px] tracking-wider uppercase">
+                {/* <Badge variant="primary" className="font-[family-name:var(--font-space)] tabular-nums text-[10px] tracking-wider uppercase">
                   <Sparkles className="h-3.5 w-3.5" />
                   Nexora RAG Workspace
                 </Badge> */}
-                <Badge
+                {/* <Badge
                   variant={stats.ready_count > 0 ? "success" : "warm"}
-                  className="font-[family-name:var(--font-bitcount)] text-[10px]"
+                  className="font-[family-name:var(--font-space)] tabular-nums text-[10px]"
                 >
                   {stats.ready_count > 0
                     ? `${stats.ready_count} Indexed Ready`
                     : "Ready for First Upload"}
-                </Badge>
+                </Badge> */}
               </div>
               <h2 className="font-[family-name:var(--font-crimson)] text-[1.95rem] leading-[1.12] font-bold tracking-[-0.015em] text-[var(--foreground)] sm:text-[2.35rem] dark:text-white">
                 Welcome back,{" "}
@@ -288,17 +287,17 @@ export function DashboardView() {
                   <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]/70 dark:group-hover:border-white/25">
                     <CardContent className="pt-5">
                       <div className="flex items-center justify-between">
-                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
+                        <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
                           Total Documents
                         </span>
                         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8db9f0]/20 text-[#2563eb] dark:bg-[#8db9f0]/15 dark:text-[#8db9f0]">
                           <FileText className="h-4 w-4" />
                         </div>
                       </div>
-                      <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+                      <p className="mt-3 font-[family-name:var(--font-space)] tabular-nums text-3xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
                         {stats.total_documents}
                       </p>
-                      <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
+                      <p className="mt-1 font-[family-name:var(--font-space)] tabular-nums text-xs text-[var(--muted-foreground)]">
                         {stats.owned_documents} owned · {stats.shared_with_me} shared with you
                       </p>
                     </CardContent>
@@ -309,14 +308,14 @@ export function DashboardView() {
                   <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--primary)]/70 dark:group-hover:border-white/25">
                     <CardContent className="pt-5">
                       <div className="flex items-center justify-between">
-                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
+                        <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
                           Indexed & Ready
                         </span>
                         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                           <CheckCircle2 className="h-4 w-4" />
                         </div>
                       </div>
-                      <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+                      <p className="mt-3 font-[family-name:var(--font-space)] tabular-nums text-3xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
                         {stats.ready_count}
                       </p>
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)] dark:bg-white/10">
@@ -325,7 +324,7 @@ export function DashboardView() {
                           style={{ width: `${readyPct}%` }}
                         />
                       </div>
-                      <p className="mt-1.5 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
+                      <p className="mt-1.5 font-[family-name:var(--font-space)] tabular-nums text-xs text-[var(--muted-foreground)]">
                         {stats.total_documents > 0
                           ? `${readyPct}% searchable by AI Chat`
                           : "Upload files to enable AI search"}
@@ -338,17 +337,17 @@ export function DashboardView() {
                   <Card className="h-full transition-all group-hover:-translate-y-0.5 group-hover:border-[var(--warm)]/80 dark:group-hover:border-white/25">
                     <CardContent className="pt-5">
                       <div className="flex items-center justify-between">
-                        <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
+                        <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
                           Queue & Attention
                         </span>
                         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm)]/30 text-[var(--warm-foreground)] dark:bg-[#f5b69e]/15 dark:text-[#f5b69e]">
                           <Clock className="h-4 w-4" />
                         </div>
                       </div>
-                      <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+                      <p className="mt-3 font-[family-name:var(--font-space)] tabular-nums text-3xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
                         {activeQueue}
                       </p>
-                      <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
+                      <p className="mt-1 font-[family-name:var(--font-space)] tabular-nums text-xs text-[var(--muted-foreground)]">
                         {stats.processing_count} processing · {stats.failed_count} failed
                       </p>
                     </CardContent>
@@ -358,14 +357,14 @@ export function DashboardView() {
                 <Card>
                   <CardContent className="pt-5">
                     <div className="flex items-center justify-between">
-                      <span className="font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
+                      <span className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px] font-semibold tracking-wider text-[var(--muted-foreground)] uppercase">
                         Storage Used
                       </span>
                       <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface)] text-[#2563eb] dark:bg-white/[0.06] dark:text-[#8db9f0]">
                         <HardDrive className="h-4 w-4" />
                       </div>
                     </div>
-                    <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
+                    <p className="mt-3 font-[family-name:var(--font-space)] tabular-nums text-3xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
                       {formatBytes(stats.total_size_bytes)}
                     </p>
                     <p className="mt-1 font-[family-name:var(--font-ubuntu)] text-xs italic text-[var(--muted-foreground)]">
@@ -400,7 +399,7 @@ export function DashboardView() {
                           <div key={row.label} className="space-y-1.5">
                             <div className="flex items-center justify-between text-xs font-medium">
                               <span className="font-[family-name:var(--font-outfit)] text-[var(--foreground)] dark:text-white/90">{row.label}</span>
-                              <span className="font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
+                              <span className="font-[family-name:var(--font-space)] tabular-nums text-xs text-[var(--muted-foreground)]">
                                 {row.count} ({pct}%)
                               </span>
                             </div>
@@ -415,10 +414,10 @@ export function DashboardView() {
                       })}
 
                       <div className="flex flex-wrap gap-2 border-t border-[var(--border)]/80 pt-4 dark:border-white/[0.08]">
-                        <Badge variant="success" className="font-[family-name:var(--font-bitcount)] text-[10.5px]">Ready: {stats.ready_count}</Badge>
-                        <Badge variant="primary" className="font-[family-name:var(--font-bitcount)] text-[10.5px]">Processing: {stats.processing_count}</Badge>
-                        <Badge variant="warm" className="font-[family-name:var(--font-bitcount)] text-[10.5px]">Pending: {stats.pending_count}</Badge>
-                        <Badge variant="danger" className="font-[family-name:var(--font-bitcount)] text-[10.5px]">Failed: {stats.failed_count}</Badge>
+                        <Badge variant="success" className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px]">Ready: {stats.ready_count}</Badge>
+                        <Badge variant="primary" className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px]">Processing: {stats.processing_count}</Badge>
+                        <Badge variant="warm" className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px]">Pending: {stats.pending_count}</Badge>
+                        <Badge variant="danger" className="font-[family-name:var(--font-space)] tabular-nums text-[10.5px]">Failed: {stats.failed_count}</Badge>
                       </div>
                     </CardContent>
                   </Card>
@@ -516,7 +515,7 @@ export function DashboardView() {
 
                           <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
                             <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                              <span className="font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[#2563eb] dark:text-[#8db9f0]">
+                              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10px] font-medium text-[#2563eb] dark:text-[#8db9f0]">
                                 01 · UPLOAD
                               </span>
                               <p className="mt-1 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
@@ -527,7 +526,7 @@ export function DashboardView() {
                               </p>
                             </div>
                             <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                              <span className="font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[#2563eb] dark:text-[#8db9f0]">
+                              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10px] font-medium text-[#2563eb] dark:text-[#8db9f0]">
                                 02 · INDEX
                               </span>
                               <p className="mt-1 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
@@ -538,7 +537,7 @@ export function DashboardView() {
                               </p>
                             </div>
                             <div className="rounded-2xl border border-[var(--border)] bg-white/90 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                              <span className="font-[family-name:var(--font-bitcount)] text-[10px] font-medium text-[#9a3412] dark:text-[#f5b69e]">
+                              <span className="font-[family-name:var(--font-space)] tabular-nums text-[10px] font-medium text-[#9a3412] dark:text-[#f5b69e]">
                                 03 · ASK AI
                               </span>
                               <p className="mt-1 font-[family-name:var(--font-outfit)] text-xs font-bold text-[var(--foreground)] dark:text-white">
@@ -568,7 +567,7 @@ export function DashboardView() {
                                     <p className="truncate font-[family-name:var(--font-outfit)] text-sm font-semibold text-[var(--foreground)] group-hover:text-[#2563eb] dark:text-white dark:group-hover:text-[#8db9f0]">
                                       {doc.title}
                                     </p>
-                                    <p className="truncate font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
+                                    <p className="truncate font-[family-name:var(--font-space)] tabular-nums text-[10.5px] text-[var(--muted-foreground)]">
                                       {doc.filename} · {formatBytes(doc.file_size)}
                                     </p>
                                   </div>
@@ -621,7 +620,7 @@ export function DashboardView() {
                                 <p className="text-sm font-medium text-[var(--foreground)] dark:text-white/90">
                                   {item.description}
                                 </p>
-                                <div className="mt-1 flex items-center gap-2 font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
+                                <div className="mt-1 flex items-center gap-2 font-[family-name:var(--font-space)] tabular-nums text-[10.5px] text-[var(--muted-foreground)]">
                                   <span>{item.action}</span>
                                   <span>·</span>
                                   <span>{formatRelativeTime(item.created_at)}</span>

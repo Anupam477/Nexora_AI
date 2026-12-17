@@ -100,7 +100,7 @@ export default function SettingsPage() {
           <CardContent className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                   <User className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                   Display Name
                 </span>
@@ -110,7 +110,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                   <Mail className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                   Email Address
                 </span>
@@ -120,14 +120,14 @@ export default function SettingsPage() {
               </div>
 
               <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-4 dark:border-white/[0.08] dark:bg-white/[0.03]">
-                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-bitcount)] text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
+                <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-space)] font-semibold tracking-wider text-[10.5px] font-medium text-[var(--muted-foreground)] uppercase">
                   <Shield className="h-3.5 w-3.5 text-[#2563eb] dark:text-[#8db9f0]" />
                   Workspace Role
                 </span>
                 <div className="mt-1.5 flex items-center gap-2">
                   <Badge
                     variant={user.role === "admin" ? "warm" : "primary"}
-                    className="font-[family-name:var(--font-bitcount)] text-xs uppercase"
+                    className="font-[family-name:var(--font-space)] font-semibold tracking-wider text-xs uppercase"
                   >
                     {user.role}
                   </Badge>
