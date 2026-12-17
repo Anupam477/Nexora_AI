@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session
 from collections.abc import Sequence
 
 from app.core.config import get_settings
+from app.core.permissions import indexed_document_filters
 from app.models.chat import Conversation, Message
+from app.models.document import Document
 from app.models.user import User
 from app.rag.advanced import (
     GeminiQueryRewriter,
@@ -36,6 +38,146 @@ OUT_OF_CONTEXT_REPLY = (
     "selected documents. Please upload/index a relevant PDF, DOCX, or Excel "
     "file, or ask a question covered by your document content."
 )
+
+_NON_ALNUM_RE = re.compile(r"[^\w\s]")
+_DOC_INTENT_KEYWORDS = frozenset(
+    {
+        "doc",
+        "docs",
+        "document",
+        "documents",
+        "file",
+        "files",
+        "pdf",
+        "docx",
+        "xlsx",
+        "excel",
+        "sheet",
+        "page",
+        "report",
+        "table",
+        "summary",
+        "summarize",
+        "policy",
+        "policies",
+        "section",
+        "revenue",
+        "budget",
+        "data",
+    }
+)
+_CASUAL_PHRASES = frozenset(
+    {
+        "hi",
+        "hii",
+        "hiii",
+        "hello",
+        "hey",
+        "heyy",
+        "yo",
+        "hola",
+        "namaste",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "good night",
+        "how are you",
+        "how r u",
+        "how are you doing",
+        "how do you do",
+        "whats up",
+        "what is up",
+        "wassup",
+        "sup",
+        "thanks",
+        "thank you",
+        "thanks a lot",
+        "thx",
+        "ty",
+        "ok",
+        "okay",
+        "cool",
+        "nice",
+        "great",
+        "awesome",
+        "got it",
+        "sounds good",
+        "bye",
+        "goodbye",
+        "see you",
+        "who are you",
+        "what can you do",
+        "kaise ho",
+        "kya haal",
+        "kya haal hai",
+        "sab badhiya",
+    }
+)
+_GREETING_STARTERS = (
+    "hi ",
+    "hello ",
+    "hey ",
+    "namaste ",
+    "good morning ",
+    "good afternoon ",
+    "good evening ",
+)
+
+
+def _is_casual_chat_message(question: str) -> bool:
+    """Detect pure greetings and small-talk that never need document retrieval."""
+    normalized = " ".join(_NON_ALNUM_RE.sub(" ", question.lower()).split())
+    if not normalized:
+        return False
+    if normalized in _CASUAL_PHRASES:
+        return True
+    words = normalized.split()
+    if len(words) <= 5 and not (_DOC_INTENT_KEYWORDS & set(words)):
+        return any(normalized.startswith(prefix) for prefix in _GREETING_STARTERS)
+    return False
+
+
+def _has_indexed_documents(
+    db: Session,
+    current_user: User,
+    document_ids: Sequence[uuid.UUID] | None,
+) -> bool:
+    """Return True if the user has at least one accessible indexed document in scope."""
+    doc_id = db.execute(
+        select(Document.id)
+        .where(*indexed_document_filters(current_user.id, document_ids or None))
+        .limit(1)
+    ).scalar_one_or_none()
+    return doc_id is not None
+
+
+def _build_general_response(
+    convo_id: uuid.UUID,
+    question: str,
+    chat_history: Sequence[tuple[str, str]],
+    generator: AnswerGeneratorProvider,
+    started: float,
+) -> tuple[Message, str, str]:
+    """Generate a ChatGPT-style conversational answer without document citations."""
+    general_fn = getattr(generator, "generate_general_answer", None)
+    if callable(general_fn):
+        text = general_fn(question, chat_history=chat_history)
+        model_name = generator.model_name
+    else:
+        text = OUT_OF_CONTEXT_REPLY
+        model_name = "rag-guardrail"
+
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
+    msg = Message(
+        conversation_id=convo_id,
+        role="assistant",
+        content=text,
+        citations_json=[],
+        is_grounded=False,
+        latency_ms=elapsed_ms,
+        model_name=model_name,
+    )
+    return msg, "chat_general", "Answered via general conversational AI."
 
 
 def _derive_title(question: str) -> str:
@@ -382,44 +524,49 @@ def ask_question(
     db.flush()
 
     started = time.perf_counter()
-    active_rewriter = rewriter or GeminiQueryRewriter()
-    rewritten = active_rewriter.rewrite(cleaned_question, chat_history)
-    search_query = rewritten if rewritten else cleaned_question
-    rewritten_display = (
-        search_query if search_query.lower() != cleaned_question.lower() else None
-    )
+    if generator is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GEMINI_API_KEY is missing. Set your API key in backend/.env to generate AI answers.",
+        )
 
-    chunks = advanced_search(
+    rewritten_display: str | None = None
+    retrieval_mode = "general"
+    skip_rag = _is_casual_chat_message(cleaned_question) or not _has_indexed_documents(
         db=db,
         current_user=current_user,
-        query=search_query,
-        top_k=settings.RAG_TOP_K,
-        document_ids=effective_doc_ids or None,
-        min_score=settings.RAG_MIN_SIMILARITY_SCORE,
-        search_mode="hybrid",
-        use_reranking=True,
-        embedder=embedder,
+        document_ids=effective_doc_ids,
     )
 
-    if not chunks:
-        elapsed_ms = int((time.perf_counter() - started) * 1000)
-        assistant_msg = Message(
-            conversation_id=convo.id,
-            role="assistant",
-            content=OUT_OF_CONTEXT_REPLY,
-            citations_json=[],
-            is_grounded=False,
-            latency_ms=elapsed_ms,
-            model_name="rag-guardrail",
+    chunks: Sequence[RetrievedChunk] = []
+    if not skip_rag:
+        active_rewriter = rewriter or GeminiQueryRewriter()
+        rewritten = active_rewriter.rewrite(cleaned_question, chat_history)
+        search_query = rewritten if rewritten else cleaned_question
+        if search_query.lower() != cleaned_question.lower():
+            rewritten_display = search_query
+
+        chunks = advanced_search(
+            db=db,
+            current_user=current_user,
+            query=search_query,
+            top_k=settings.RAG_TOP_K,
+            document_ids=effective_doc_ids or None,
+            min_score=settings.RAG_MIN_SIMILARITY_SCORE,
+            search_mode="hybrid",
+            use_reranking=True,
+            embedder=embedder,
         )
-        action_name = "chat_out_of_context"
-        action_desc = "Question had no matching context in indexed documents."
+
+    if not chunks:
+        assistant_msg, action_name, action_desc = _build_general_response(
+            convo_id=convo.id,
+            question=cleaned_question,
+            chat_history=chat_history,
+            generator=generator,
+            started=started,
+        )
     else:
-        if generator is None:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="GEMINI_API_KEY is missing. Set your API key in backend/.env to generate AI answers.",
-            )
         raw_answer = generator.generate_answer(
             question=cleaned_question,
             chunks=chunks,
@@ -428,22 +575,28 @@ def ask_question(
         answer_text, cited_items, is_grounded = _extract_cited_answer_and_citations(
             raw_answer, chunks
         )
-        elapsed_ms = int((time.perf_counter() - started) * 1000)
-        assistant_msg = Message(
-            conversation_id=convo.id,
-            role="assistant",
-            content=answer_text,
-            citations_json=cited_items,
-            is_grounded=is_grounded,
-            latency_ms=elapsed_ms,
-            model_name=generator.model_name if is_grounded else "rag-guardrail",
-        )
-        action_name = "chat_asked" if is_grounded else "chat_out_of_context"
-        action_desc = (
-            f"Asked AI Chat ({len(cited_items)} cited source(s))."
-            if is_grounded
-            else "Question could not be answered from selected documents."
-        )
+        if not is_grounded:
+            assistant_msg, action_name, action_desc = _build_general_response(
+                convo_id=convo.id,
+                question=cleaned_question,
+                chat_history=chat_history,
+                generator=generator,
+                started=started,
+            )
+        else:
+            retrieval_mode = "hybrid"
+            elapsed_ms = int((time.perf_counter() - started) * 1000)
+            assistant_msg = Message(
+                conversation_id=convo.id,
+                role="assistant",
+                content=answer_text,
+                citations_json=cited_items,
+                is_grounded=True,
+                latency_ms=elapsed_ms,
+                model_name=generator.model_name,
+            )
+            action_name = "chat_asked"
+            action_desc = f"Asked AI Chat ({len(cited_items)} cited source(s))."
 
     db.add(assistant_msg)
     convo.updated_at = datetime.now(timezone.utc)
@@ -465,7 +618,7 @@ def ask_question(
         conversation_id=convo.id,
         conversation_title=convo.title,
         rewritten_query=rewritten_display,
-        retrieval_mode="hybrid",
+        retrieval_mode=retrieval_mode,
         user_message=_message_to_response(user_msg),
         assistant_message=_message_to_response(assistant_msg),
     )

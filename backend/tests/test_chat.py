@@ -23,7 +23,10 @@ from app.services.chat_service import _extract_cited_answer_and_citations
 
 
 class ChatTopicEmbedder:
-    """Deterministic 768-dim topic embedder so revenue matches revenue and off-topic scores 0."""
+    """Deterministic 768-dim topic embedder tracking query calls and topic matching."""
+
+    def __init__(self) -> None:
+        self.query_calls = 0
 
     @staticmethod
     def _encode(text: str) -> list[float]:
@@ -41,21 +44,30 @@ class ChatTopicEmbedder:
         return [self._encode(t) for t in texts]
 
     def embed_query(self, query: str) -> list[float]:
+        self.query_calls += 1
         return self._encode(query)
 
 
 class FakeAnswerGenerator:
-    """Offline answer generator capturing chat_history and citing [S1]."""
+    """Offline dual-mode generator supporting grounded RAG and general AI chat."""
 
     model_name = "gemini-2.5-flash-test"
 
     def __init__(self) -> None:
         self.last_history: list[tuple[str, str]] = []
+        self.general_calls = 0
+        self.rag_calls = 0
 
     def generate_answer(self, question: str, chunks, chat_history=()) -> str:
+        self.rag_calls += 1
         self.last_history = list(chat_history)
         top = chunks[0]
         return f"Based on {top.filename} (Page {top.page_number}), Q4 revenue grew 28% [S1]."
+
+    def generate_general_answer(self, question: str, chat_history=()) -> str:
+        self.general_calls += 1
+        self.last_history = list(chat_history)
+        return f"Hello! Here is a helpful general response for: {question}"
 
 
 @pytest.fixture
@@ -80,14 +92,15 @@ def chat_env(tmp_path: Path, monkeypatch):
         finally:
             db.close()
 
+    fake_embedder = ChatTopicEmbedder()
     fake_gen = FakeAnswerGenerator()
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_session_factory] = lambda: TestingSessionLocal
-    app.dependency_overrides[_optional_embedder] = lambda: ChatTopicEmbedder()
+    app.dependency_overrides[_optional_embedder] = lambda: fake_embedder
     app.dependency_overrides[_optional_generator] = lambda: fake_gen
 
     with TestClient(app) as client:
-        yield client, fake_gen
+        yield client, fake_gen, fake_embedder
 
     app.dependency_overrides.clear()
     get_settings.cache_clear()
@@ -112,9 +125,30 @@ def _make_docx(text: str) -> bytes:
 
 
 def test_chat_qa_citations_followup_and_out_of_context(chat_env) -> None:
-    """Verify cited answer, conversation history continuity, and out-of-context guardrail."""
-    client, fake_gen = chat_env
+    """Verify dual-mode routing: casual chat without embeddings, cited RAG Q&A, and general fallback."""
+    client, fake_gen, fake_embedder = chat_env
     headers = _register_headers(client, "Anupam", "anupam@nexora.ai")
+
+    # 0. Casual chat & zero-doc questions skip embeddings cleanly and use general AI mode
+    casual_0 = client.post(
+        "/api/v1/chat/ask",
+        headers=headers,
+        json={"question": "Hello, how are you?"},
+    )
+    assert casual_0.status_code == 200
+    assert casual_0.json()["retrieval_mode"] == "general"
+    assert casual_0.json()["assistant_message"]["citations"] == []
+    assert casual_0.json()["assistant_message"]["is_grounded"] is False
+    assert fake_embedder.query_calls == 0
+
+    general_no_docs = client.post(
+        "/api/v1/chat/ask",
+        headers=headers,
+        json={"question": "Explain Python list comprehensions simply"},
+    )
+    assert general_no_docs.status_code == 200
+    assert general_no_docs.json()["retrieval_mode"] == "general"
+    assert fake_embedder.query_calls == 0
 
     up = client.post(
         "/api/v1/documents/upload",
@@ -130,7 +164,17 @@ def test_chat_qa_citations_followup_and_out_of_context(chat_env) -> None:
     doc_id = up.json()["id"]
     assert client.post(f"/api/v1/rag/documents/{doc_id}/index", headers=headers).status_code == 200
 
-    # 1. Grounded question
+    # 1. Casual greeting even with indexed docs skips embedding API calls
+    casual_with_docs = client.post(
+        "/api/v1/chat/ask",
+        headers=headers,
+        json={"question": "Hey good morning!"},
+    )
+    assert casual_with_docs.status_code == 200
+    assert casual_with_docs.json()["retrieval_mode"] == "general"
+    assert fake_embedder.query_calls == 0
+
+    # 2. Grounded document question triggers hybrid RAG and citations
     ask1 = client.post(
         "/api/v1/chat/ask",
         headers=headers,
@@ -139,12 +183,14 @@ def test_chat_qa_citations_followup_and_out_of_context(chat_env) -> None:
     assert ask1.status_code == 200
     data1 = ask1.json()
     convo_id = data1["conversation_id"]
+    assert data1["retrieval_mode"] == "hybrid"
     assert data1["assistant_message"]["is_grounded"] is True
     assert "[S1]" in data1["assistant_message"]["content"]
     assert data1["assistant_message"]["citations"][0]["filename"] == "q4_financials.docx"
     assert data1["assistant_message"]["citations"][0]["page_number"] == 1
+    assert fake_embedder.query_calls == 1
 
-    # 2. Follow-up passes prior turns in chat_history
+    # 3. Follow-up passes prior turns in chat_history
     ask2 = client.post(
         "/api/v1/chat/ask",
         headers=headers,
@@ -156,7 +202,7 @@ def test_chat_qa_citations_followup_and_out_of_context(chat_env) -> None:
     assert ask2.status_code == 200
     assert len(fake_gen.last_history) == 2
 
-    # 3. Out-of-context question falls below similarity threshold -> grounded guardrail
+    # 4. Question unrelated to documents falls back smoothly to general conversational AI
     ask_off = client.post(
         "/api/v1/chat/ask",
         headers=headers,
@@ -166,15 +212,17 @@ def test_chat_qa_citations_followup_and_out_of_context(chat_env) -> None:
         },
     )
     assert ask_off.status_code == 200
-    off_msg = ask_off.json()["assistant_message"]
+    off_payload = ask_off.json()
+    assert off_payload["retrieval_mode"] == "general"
+    off_msg = off_payload["assistant_message"]
     assert off_msg["is_grounded"] is False
     assert off_msg["citations"] == []
-    assert off_msg["model_name"] == "rag-guardrail"
+    assert off_msg["model_name"] == fake_gen.model_name
 
 
 def test_conversation_management_and_user_isolation(chat_env) -> None:
     """Ensure users cannot access or mutate each other's conversations."""
-    client, _ = chat_env
+    client, _, _ = chat_env
     headers_a = _register_headers(client, "User A", "a@nexora.ai")
     headers_b = _register_headers(client, "User B", "b@nexora.ai")
 

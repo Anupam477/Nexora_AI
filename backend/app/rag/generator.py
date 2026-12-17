@@ -1,4 +1,4 @@
-"""Grounded RAG answer generation using Google Gemini with strict source citation rules."""
+"""RAG and general conversational answer generation using Google Gemini."""
 
 from typing import Protocol, Sequence
 
@@ -17,6 +17,11 @@ Follow these strict rules:
 4. If the provided excerpts do not contain the answer, clearly reply: "I could not find this information in your selected documents."
 5. Keep your answer concise, well-structured, and easy to read."""
 
+GENERAL_SYSTEM_INSTRUCTION = """You are Nexora AI, a friendly, concise, and helpful AI assistant.
+Handle greetings, everyday conversations, and general knowledge questions naturally like a modern AI chat assistant.
+Do not pretend to quote or cite the user's private documents unless document context was supplied.
+Keep answers clear, accurate, well-formatted, and concise."""
+
 
 class AnswerGenerationError(Exception):
     """Raised when LLM answer generation fails upstream."""
@@ -33,6 +38,23 @@ class AnswerGeneratorProvider(Protocol):
         chunks: Sequence[RetrievedChunk],
         chat_history: Sequence[tuple[str, str]] = (),
     ) -> str: ...
+
+    def generate_general_answer(
+        self,
+        question: str,
+        chat_history: Sequence[tuple[str, str]] = (),
+    ) -> str: ...
+
+
+def _format_history(chat_history: Sequence[tuple[str, str]]) -> str:
+    """Format recent user/assistant turns into a prompt section when non-empty."""
+    if not chat_history:
+        return ""
+    history_lines = [
+        f"{'User' if role == 'user' else 'Assistant'}: {content}"
+        for role, content in chat_history
+    ]
+    return "Recent Conversation History:\n" + "\n".join(history_lines) + "\n\n"
 
 
 def format_rag_context(
@@ -53,26 +75,16 @@ def format_rag_context(
             f"Excerpt:\n{chunk.content}"
         )
 
-    history_lines: list[str] = []
-    for role, content in chat_history:
-        label = "User" if role == "user" else "Assistant"
-        history_lines.append(f"{label}: {content}")
-
-    history_section = (
-        "Recent Conversation History:\n" + "\n".join(history_lines) + "\n\n"
-        if history_lines
-        else ""
-    )
-
+    history_section = _format_history(chat_history)
     return (
-        f"Document Excerpts:\n"
+        "Document Excerpts:\n"
         + "\n\n---\n\n".join(source_blocks)
         + f"\n\n{history_section}Current User Question:\n{question}"
     )
 
 
 class GeminiAnswerGenerator:
-    """Generates grounded, source-cited answers via Google Gemini 3.5 Flash Lite."""
+    """Generates both document-grounded RAG answers and natural general chat via Gemini."""
 
     def __init__(
         self,
@@ -92,25 +104,20 @@ class GeminiAnswerGenerator:
 
         self._client = genai.Client(api_key=self.api_key)
 
-    def generate_answer(
+    def _call_gemini(
         self,
-        question: str,
-        chunks: Sequence[RetrievedChunk],
-        chat_history: Sequence[tuple[str, str]] = (),
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
     ) -> str:
-        """Generate a factual answer grounded exclusively in the retrieved chunks."""
-        prompt = format_rag_context(
-            question=question,
-            chunks=chunks,
-            chat_history=chat_history,
-        )
+        """Execute a single Gemini generation request and normalize non-empty text."""
         try:
             response = self._client.models.generate_content(
                 model=self.model_name,
                 contents=prompt,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                    temperature=0.2,
+                    system_instruction=system_instruction,
+                    temperature=temperature,
                 ),
             )
             text = (response.text or "").strip()
@@ -123,6 +130,38 @@ class GeminiAnswerGenerator:
             raise AnswerGenerationError(
                 f"Failed to generate Gemini response: {exc}"
             ) from exc
+
+    def generate_answer(
+        self,
+        question: str,
+        chunks: Sequence[RetrievedChunk],
+        chat_history: Sequence[tuple[str, str]] = (),
+    ) -> str:
+        """Generate a factual answer grounded exclusively in the retrieved chunks."""
+        prompt = format_rag_context(
+            question=question,
+            chunks=chunks,
+            chat_history=chat_history,
+        )
+        return self._call_gemini(
+            prompt=prompt,
+            system_instruction=SYSTEM_INSTRUCTION,
+            temperature=0.2,
+        )
+
+    def generate_general_answer(
+        self,
+        question: str,
+        chat_history: Sequence[tuple[str, str]] = (),
+    ) -> str:
+        """Generate a helpful conversational answer for greetings and general queries."""
+        history_section = _format_history(chat_history)
+        prompt = f"{history_section}User:\n{question}"
+        return self._call_gemini(
+            prompt=prompt,
+            system_instruction=GENERAL_SYSTEM_INSTRUCTION,
+            temperature=0.6,
+        )
 
 
 def get_answer_generator() -> AnswerGeneratorProvider:
