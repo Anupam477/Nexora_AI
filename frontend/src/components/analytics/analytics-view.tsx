@@ -84,8 +84,8 @@ export function AnalyticsView() {
               <BarChart3 className="h-3.5 w-3.5" />
               Real-Time Usage & AI Performance
             </Badge>
-            <h2 className="font-[family-name:var(--font-outfit)] text-xl font-bold text-[var(--foreground)] sm:text-2xl dark:text-white">
-              Workspace Observability
+            <h2 className="font-[family-name:var(--font-crimson)] text-2xl leading-tight font-bold tracking-tight text-[var(--foreground)] sm:text-[2rem] dark:text-white">
+              Workspace <span className="italic font-semibold text-[#2563eb] dark:text-[#8db9f0]">Observability</span>
             </h2>
             <p className="font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)] dark:text-white/65">
               Query volume, AI grounding accuracy, response latency, and top cited
@@ -134,7 +134,7 @@ export function AnalyticsView() {
             <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.total_queries}
             </p>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
               Across {data.total_conversations} conversation(s)
             </p>
           </CardContent>
@@ -153,7 +153,7 @@ export function AnalyticsView() {
             <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.grounding_rate_pct}%
             </p>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
               {data.grounded_queries} grounded · {data.out_of_context_queries} out-of-context
             </p>
           </CardContent>
@@ -172,7 +172,7 @@ export function AnalyticsView() {
             <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.avg_latency_ms} ms
             </p>
-            <p className="mt-1 font-[family-name:var(--font-bitcount)] text-[10.5px] text-[var(--muted-foreground)]">
+            <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
               P95 latency: {data.p95_latency_ms} ms
             </p>
           </CardContent>
@@ -191,7 +191,7 @@ export function AnalyticsView() {
             <p className="mt-3 font-[family-name:var(--font-bitcount)] text-3xl font-semibold text-[var(--foreground)] dark:text-white">
               {data.total_chunks}
             </p>
-            <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            <p className="mt-1 font-[family-name:var(--font-bitcount)] text-xs text-[var(--muted-foreground)]">
               Chunks across {data.indexed_documents}/{data.accessible_documents} docs
             </p>
           </CardContent>
@@ -255,7 +255,7 @@ export function AnalyticsView() {
                         <div className="h-1 w-full rounded-full bg-[var(--border)]" />
                       ) : null}
                     </div>
-                    <span className="hidden font-mono text-[9px] text-[var(--muted-foreground)] sm:block">
+                    <span className="hidden font-[family-name:var(--font-bitcount)] text-[9.5px] text-[var(--muted-foreground)] sm:block">
                       {point.date.slice(8)}
                     </span>
                   </button>
@@ -288,8 +288,8 @@ export function AnalyticsView() {
           <CardContent className="space-y-5">
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-medium">
-                <span>Document Grounded</span>
-                <span className="font-mono">{data.grounding_rate_pct}%</span>
+                <span className="font-[family-name:var(--font-outfit)]">Document Grounded</span>
+                <span className="font-[family-name:var(--font-bitcount)]">{data.grounding_rate_pct}%</span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--warm)]/45">
                 <div
@@ -304,7 +304,7 @@ export function AnalyticsView() {
             </div>
 
             <div className="space-y-2.5 border-t border-[var(--border)] pt-4">
-              <p className="font-mono text-[10px] font-semibold text-[var(--muted-foreground)] uppercase">
+              <p className="font-[family-name:var(--font-bitcount)] text-[10px] font-semibold text-[var(--muted-foreground)] uppercase">
                 Knowledge Base Formats
               </p>
               {(["pdf", "docx", "xlsx"] as const).map((fmt) => {
@@ -313,8 +313,8 @@ export function AnalyticsView() {
                 return (
                   <div key={fmt} className="space-y-1">
                     <div className="flex justify-between text-xs">
-                      <span className="font-semibold uppercase">{fmt}</span>
-                      <span className="font-mono text-[var(--muted-foreground)]">
+                      <span className="font-[family-name:var(--font-outfit)] font-semibold uppercase">{fmt}</span>
+                      <span className="font-[family-name:var(--font-bitcount)] text-[var(--muted-foreground)]">
                         {count}
                       </span>
                     </div>

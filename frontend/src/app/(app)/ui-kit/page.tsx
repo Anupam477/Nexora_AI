@@ -107,8 +107,8 @@ export default function UiKitPage() {
               <Layers className="h-3.5 w-3.5" />
               Studio Reference · UI Kit
             </Badge>
-            <h2 className="font-[family-name:var(--font-outfit)] text-2xl font-bold text-[var(--foreground)] dark:text-white">
-              Nexora AI Design System Studio
+            <h2 className="font-[family-name:var(--font-crimson)] text-2xl font-bold tracking-tight text-[var(--foreground)] sm:text-[2rem] dark:text-white">
+              Nexora AI <span className="italic text-[#2563eb] dark:text-[#8db9f0]">Design System</span> Studio
             </h2>
             <p className="text-sm text-[var(--muted-foreground)]">
               Interactive playground for Nexora AI color hierarchy, typography, reusable
@@ -186,18 +186,27 @@ export default function UiKitPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Type className="h-4 w-4 text-[#2563eb] dark:text-[#8db9f0]" />
-              <CardTitle>Studio 3-Font Typography Scale</CardTitle>
+              <CardTitle>Studio 4-Font Typography Scale</CardTitle>
             </div>
             <CardDescription>
-              Outfit (Headings &amp; Nav), Ubuntu (Body Copy), and Bitcount Grid Double (KPIs &amp; Telemetry)
+              Crimson Text (Editorial Titles), Outfit (Nav &amp; UI), Ubuntu (Body Copy), and Bitcount Grid Double (KPIs &amp; Telemetry)
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
               <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
-                Display &amp; Sections · Outfit
+                Editorial Display · Crimson Text (Regular &amp; Italic)
               </span>
-              <p className="mt-1 font-[family-name:var(--font-outfit)] text-2xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
+              <p className="mt-1 font-[family-name:var(--font-crimson)] text-2xl font-bold tracking-tight text-[var(--foreground)] dark:text-white">
+                Workspace <span className="italic font-semibold text-[#2563eb] dark:text-[#8db9f0]">Intelligence</span> Overview
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)]/80 bg-white/75 p-3.5 dark:border-white/[0.08] dark:bg-white/[0.025]">
+              <span className="font-[family-name:var(--font-bitcount)] text-[10px] text-[var(--muted-foreground)] uppercase">
+                UI Controls &amp; Navigation · Outfit
+              </span>
+              <p className="mt-1 font-[family-name:var(--font-outfit)] text-lg font-bold tracking-tight text-[var(--foreground)] dark:text-white">
                 Enterprise Knowledge Retrieval
               </p>
             </div>
