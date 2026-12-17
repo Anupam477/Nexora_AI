@@ -52,10 +52,10 @@ export function EmptyState({
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)]/25 text-[var(--primary-deep)]">
           <Icon className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 font-[family-name:var(--font-outfit)] text-base font-bold text-[var(--foreground)] dark:text-white">
+        <h3 className="mt-4 font-[family-name:var(--font-crimson)] text-xl font-bold text-[var(--foreground)] dark:text-white">
           {title}
         </h3>
-        <p className="mt-1.5 max-w-md text-sm text-[var(--muted-foreground)]">
+        <p className="mt-1.5 max-w-md font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)]">
           {description}
         </p>
         {actionLabel && onAction ? (
@@ -86,10 +86,10 @@ export function ErrorState({
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-[family-name:var(--font-outfit)] text-sm font-bold text-[var(--foreground)] dark:text-white">
+            <h3 className="font-[family-name:var(--font-crimson)] text-base font-bold text-[var(--foreground)] dark:text-white">
               {title}
             </h3>
-            <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
+            <p className="mt-0.5 font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)]">
               {message}
             </p>
           </div>

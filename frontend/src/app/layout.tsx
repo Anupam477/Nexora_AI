@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import {
   Bitcount_Grid_Double,
+  Crimson_Text,
   Inter,
   JetBrains_Mono,
   Outfit,
@@ -25,6 +26,13 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 const bitcountGrid = Bitcount_Grid_Double({
   variable: "--font-bitcount",
+  subsets: ["latin"],
+});
+
+const crimsonText = Crimson_Text({
+  weight: ["400", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-crimson",
   subsets: ["latin"],
 });
 
@@ -87,7 +95,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${inter.variable} ${plusJakarta.variable} ${bitcountGrid.variable} ${outfit.variable} ${ubuntu.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${plusJakarta.variable} ${bitcountGrid.variable} ${crimsonText.variable} ${outfit.variable} ${ubuntu.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground overflow-x-hidden">
         <ThemeProvider>

@@ -57,7 +57,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "font-[family-name:var(--font-outfit)] text-[17px] font-bold tracking-tight text-[var(--foreground)] dark:text-white",
+        "font-[family-name:var(--font-crimson)] text-[20px] leading-snug font-bold tracking-[-0.01em] text-[var(--foreground)] sm:text-[21px] dark:text-white",
         className
       )}
       {...props}
@@ -72,7 +72,7 @@ export function CardDescription({
   return (
     <p
       className={cn(
-        "font-[family-name:var(--font-ubuntu)] text-sm text-[var(--muted-foreground)] dark:text-white/65",
+        "font-[family-name:var(--font-ubuntu)] text-[13.5px] leading-relaxed text-[var(--muted-foreground)] dark:text-white/65",
         className
       )}
       {...props}

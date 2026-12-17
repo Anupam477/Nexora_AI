@@ -95,7 +95,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
 
             <div className="min-w-0 pl-0.5 sm:pl-1.5">
               <div className="flex items-center gap-2">
-                <h1 className="truncate font-[family-name:var(--font-outfit)] text-[15px] font-bold tracking-tight text-[var(--foreground)] sm:text-[17px] dark:text-white">
+                <h1 className="truncate font-[family-name:var(--font-crimson)] text-[19px] leading-none font-bold tracking-tight text-[var(--foreground)] sm:text-[21px] dark:text-white">
                   {currentNav?.title ?? "Nexora AI"}
                 </h1>
                 {currentNav ? (
@@ -107,7 +107,7 @@ export function AppNavbar({ onOpenMobileMenu }: AppNavbarProps) {
                   </Badge>
                 ) : null}
               </div>
-              <p className="hidden truncate font-[family-name:var(--font-ubuntu)] text-[11px] text-[var(--muted-foreground)] md:block dark:text-white/55">
+              <p className="hidden truncate font-[family-name:var(--font-ubuntu)] text-[11px] italic text-[var(--muted-foreground)] md:block dark:text-white/55">
                 {currentNav?.description ?? "Enterprise RAG Platform"}
               </p>
             </div>

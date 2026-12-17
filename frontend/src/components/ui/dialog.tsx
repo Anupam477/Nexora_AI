@@ -64,7 +64,7 @@ export function Dialog({
           <div>
             <h2
               id="nexora-dialog-title"
-              className="font-[family-name:var(--font-outfit)] text-lg font-bold tracking-tight text-[var(--foreground)] dark:text-white"
+              className="font-[family-name:var(--font-crimson)] text-[22px] leading-tight font-bold tracking-tight text-[var(--foreground)] dark:text-white"
             >
               {title}
             </h2>
