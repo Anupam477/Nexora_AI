@@ -52,58 +52,6 @@ export interface DocumentPermissionItem {
   created_at: string;
 }
 
-export type SearchMode = "hybrid" | "vector" | "keyword";
-
-export interface RetrievedChunkMatch {
-  chunk_id: string;
-  document_id: string;
-  document_title: string;
-  filename: string;
-  file_type: string;
-  chunk_index: number;
-  page_number: number;
-  sheet_name: string | null;
-  content: string;
-  similarity_score: number;
-  vector_score: number;
-  keyword_score: number;
-  rerank_score: number;
-  retrieval_mode: string;
-}
-
-export interface VectorSearchResponse {
-  query: string;
-  search_mode: SearchMode | string;
-  use_reranking: boolean;
-  total_matches: number;
-  matches: RetrievedChunkMatch[];
-}
-
-export interface EvaluationCaseResult {
-  query: string;
-  expected_document_id: string;
-  expected_page_number: number | null;
-  hit: boolean;
-  first_relevant_rank: number | null;
-  reciprocal_rank: number;
-  precision_at_k: number;
-  top_retrieved_filename: string | null;
-  top_score: number;
-  latency_ms: number;
-}
-
-export interface EvaluationResponse {
-  search_mode: string;
-  use_reranking: boolean;
-  top_k: number;
-  total_cases: number;
-  hit_rate_at_k: number;
-  precision_at_k: number;
-  mrr: number;
-  avg_latency_ms: number;
-  cases: EvaluationCaseResult[];
-}
-
 export interface IndexDocumentResponse {
   document_id: string;
   rag_status: RagIndexStatus | string;

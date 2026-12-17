@@ -25,10 +25,7 @@ import type {
   DocumentItem,
   DocumentPermissionItem,
   DocumentStatusItem,
-  EvaluationResponse,
   IndexDocumentResponse,
-  SearchMode,
-  VectorSearchResponse,
 } from "@/types/document";
 
 export interface DatabaseHealth {
@@ -286,35 +283,6 @@ export function indexDocumentVectors(
     "POST",
     `/api/v1/rag/documents/${documentId}/index`
   );
-}
-
-export function searchVectorChunks(
-  query: string,
-  topK = 5,
-  documentIds?: string[],
-  searchMode: SearchMode = "hybrid",
-  useReranking = true
-): Promise<VectorSearchResponse> {
-  return mutateJson<VectorSearchResponse>("POST", "/api/v1/rag/search", {
-    query,
-    top_k: topK,
-    document_ids: documentIds?.length ? documentIds : undefined,
-    search_mode: searchMode,
-    use_reranking: useReranking,
-  });
-}
-
-export function evaluateRetrieval(params?: {
-  searchMode?: SearchMode;
-  useReranking?: boolean;
-  topK?: number;
-}): Promise<EvaluationResponse> {
-  return mutateJson<EvaluationResponse>("POST", "/api/v1/rag/evaluate", {
-    search_mode: params?.searchMode ?? "hybrid",
-    use_reranking: params?.useReranking ?? true,
-    top_k: params?.topK ?? 5,
-    max_auto_cases: 5,
-  });
 }
 
 export function askChatQuestion(payload: {

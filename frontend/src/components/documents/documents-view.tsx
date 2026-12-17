@@ -14,7 +14,6 @@ import {
 import { DocumentPreviewDialog } from "@/components/documents/document-preview-dialog";
 import { DocumentShareDialog } from "@/components/documents/document-share-dialog";
 import { DocumentUploadZone } from "@/components/documents/document-upload-zone";
-import { VectorSearchCard } from "@/components/documents/vector-search-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -361,10 +360,6 @@ export function DocumentsView() {
           )}
         </CardContent>
       </Card>
-
-      <VectorSearchCard
-        indexedCount={documents.filter((doc) => doc.rag_status === "indexed").length}
-      />
 
       <DocumentPreviewDialog
         documentId={previewDocId}
