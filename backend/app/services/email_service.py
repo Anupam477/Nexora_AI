@@ -6,6 +6,7 @@ import smtplib
 from email.message import EmailMessage
 
 from fastapi import HTTPException, status
+import httpx
 
 from app.core.config import get_settings
 
@@ -60,6 +61,93 @@ def _build_otp_html(recipient_name: str, otp_code: str, purpose: str, expire_min
 </html>"""
 
 
+def _deliver_via_brevo(
+    recipient_email: str,
+    recipient_name: str | None,
+    subject: str,
+    text_body: str,
+    html_body: str,
+) -> None:
+    """Send OTP over HTTPS (port 443) using Brevo Transactional Email API."""
+    settings = get_settings()
+    resp = httpx.post(
+        "https://api.brevo.com/v3/smtp/email",
+        headers={
+            "api-key": settings.BREVO_API_KEY.strip(),
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        json={
+            "sender": {
+                "name": settings.SMTP_FROM_NAME,
+                "email": settings.SMTP_FROM_EMAIL,
+            },
+            "to": [{"email": recipient_email, "name": recipient_name or recipient_email}],
+            "subject": subject,
+            "htmlContent": html_body,
+            "textContent": text_body,
+        },
+        timeout=15.0,
+    )
+    resp.raise_for_status()
+
+
+def _deliver_via_resend(
+    recipient_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str,
+) -> None:
+    """Send OTP over HTTPS (port 443) using Resend REST API."""
+    settings = get_settings()
+    resp = httpx.post(
+        "https://api.resend.com/emails",
+        headers={
+            "Authorization": f"Bearer {settings.RESEND_API_KEY.strip()}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "from": f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>",
+            "to": [recipient_email],
+            "subject": subject,
+            "html": html_body,
+            "text": text_body,
+        },
+        timeout=15.0,
+    )
+    resp.raise_for_status()
+
+
+def _deliver_via_smtp(
+    recipient_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str,
+) -> None:
+    """Send OTP via traditional STARTTLS/SSL SMTP."""
+    settings = get_settings()
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
+    msg["To"] = recipient_email
+    msg.set_content(text_body)
+    msg.add_alternative(html_body, subtype="html")
+
+    if settings.SMTP_USE_SSL:
+        with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
+                server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            server.send_message(msg)
+        return
+
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+        if settings.SMTP_USE_TLS:
+            server.starttls()
+        if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
+            server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+        server.send_message(msg)
+
+
 def deliver_otp_email(
     recipient_email: str,
     recipient_name: str | None,
@@ -67,14 +155,14 @@ def deliver_otp_email(
     purpose: str,
     expire_seconds: int,
 ) -> tuple[str, str | None]:
-    """Send 6-digit OTP via configured SMTP, or log safely in local development fallback.
+    """Send 6-digit OTP via Brevo/Resend HTTPS API or SMTP, or log safely in local dev fallback.
 
     Returns (delivery_mode, dev_preview_otp).
     """
     settings = get_settings()
     expire_minutes = max(1, round(expire_seconds / 60))
 
-    if not settings.smtp_configured:
+    if not settings.email_delivery_configured:
         if settings.ENVIRONMENT.strip().lower() == "production":
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -100,39 +188,26 @@ def deliver_otp_email(
         if purpose == "signup"
         else f"{otp_code} is your Nexora AI sign-in code"
     )
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
-    msg["To"] = recipient_email
-    msg.set_content(
+    text_body = (
         f"Hi {recipient_name or 'there'},\n\n"
         f"Your Nexora AI verification code is: {otp_code}\n"
         f"This code expires in {expire_minutes} minutes and works once.\n\n"
         "If you did not request this code, ignore this email."
     )
-    msg.add_alternative(
-        _build_otp_html(recipient_name or "", otp_code, purpose, expire_minutes),
-        subtype="html",
-    )
+    html_body = _build_otp_html(recipient_name or "", otp_code, purpose, expire_minutes)
 
     try:
-        if settings.SMTP_USE_SSL:
-            with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-                if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
-                    server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-                server.send_message(msg)
+        if settings.BREVO_API_KEY.strip():
+            _deliver_via_brevo(recipient_email, recipient_name, subject, text_body, html_body)
+        elif settings.RESEND_API_KEY.strip():
+            _deliver_via_resend(recipient_email, subject, text_body, html_body)
         else:
-            with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-                if settings.SMTP_USE_TLS:
-                    server.starttls()
-                if settings.SMTP_USERNAME and settings.SMTP_PASSWORD:
-                    server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
-                server.send_message(msg)
+            _deliver_via_smtp(recipient_email, subject, text_body, html_body)
     except Exception as exc:
-        logger.exception("SMTP OTP delivery failed for %s: %s", recipient_email, exc)
+        logger.exception("OTP email delivery failed for %s: %s", recipient_email, exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Unable to send verification email right now. Please verify SMTP settings or try again.",
+            detail="Unable to send verification email right now. Please verify email settings or try again.",
         ) from exc
 
     return "smtp", None

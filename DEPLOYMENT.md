@@ -71,19 +71,19 @@ docker compose -f docker-compose.prod.yml down
 
 ---
 
-## 3. Option B: Free / Low-Cost Cloud Hosting
+## 3. Option B: Free / Low-Cost Cloud Hosting (Neon + Render + Vercel)
 
-For managed cloud hosting:
+For 24/7 live public hosting with zero VPS maintenance:
 
-1. **PostgreSQL + pgvector Database:** Create a PostgreSQL instance on **Neon** or **Supabase** (Free tier) and run in its SQL editor:
+1. **PostgreSQL + pgvector Database (Neon):** Create a free project on **Neon** (`neon.tech`), copy the `postgresql://...` connection string (auto-normalized by the backend), and run once in Neon's SQL Editor:
    ```sql
    CREATE EXTENSION IF NOT EXISTS vector;
    ```
-2. **Backend (`backend/Dockerfile`):** Deploy the `backend/` directory as a Docker Web Service on **Render**, **Railway**, or **Fly.io**, set all backend environment variables, and attach a persistent disk at `/app/uploads`.
-3. **Frontend (`frontend/`):** Deploy `frontend/` on **Vercel** with:
-   - `NEXT_PUBLIC_API_URL=https://api.yourdomain.com`
-   - `NEXT_PUBLIC_SITE_URL=https://yourdomain.com`
-   - **Cookie Tip:** Use subdomains under the same parent domain (e.g., `app.yourdomain.com` and `api.yourdomain.com`) so browser `SameSite=Lax` cookies work seamlessly across frontend and backend.
+2. **Email OTP Delivery (Brevo / Resend HTTPS API):** Render's Free Web Service tier blocks outbound SMTP ports (`25`, `465`, `587`). Set `BREVO_API_KEY` (or `RESEND_API_KEY`) + `SMTP_FROM_EMAIL` on Render so OTP codes send over HTTPS (`443`).
+3. **Backend (`backend/Dockerfile` on Render):** Deploy `backend/` as a Docker Web Service (`WEB_CONCURRENCY=1` for 512 MB free tier), attach your env vars (`DATABASE_URL`, `JWT_SECRET_KEY`, `GEMINI_API_KEY`, `CORS_ORIGINS=https://your-app.vercel.app`, `AUTH_COOKIE_SECURE=true`, `AUTH_COOKIE_SAMESITE=none`, `BREVO_API_KEY`, `SMTP_FROM_EMAIL`).
+4. **Frontend (`frontend/` on Vercel):** Import the repo with **Root Directory = `frontend`**, and set:
+   - `NEXT_PUBLIC_API_URL=https://your-render-service.onrender.com`
+   - `NEXT_PUBLIC_SITE_URL=https://your-app.vercel.app`
 
 ---
 

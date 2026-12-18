@@ -289,3 +289,50 @@ def test_otp_security_lockout_expiry_and_rate_limiting(
         assert expired_res.status_code == 400
     finally:
         get_settings.cache_clear()
+
+
+def test_cloud_config_normalization_and_https_otp_email(monkeypatch) -> None:
+    """Verify Neon URL normalization, CORS slash stripping, and Brevo/Resend HTTPS OTP delivery."""
+    from app.core.config import get_settings
+    from app.services.email_service import deliver_otp_email
+
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@ep-cool.neon.tech/neondb?sslmode=require")
+    monkeypatch.setenv("CORS_ORIGINS", "https://nexora.vercel.app/, http://localhost:3000/")
+    monkeypatch.setenv("AUTH_COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", "x" * 40)
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-test-key")
+    monkeypatch.setenv("SMTP_FROM_EMAIL", "verified@gmail.com")
+    get_settings.cache_clear()
+
+    try:
+        settings = get_settings()
+        assert settings.normalized_database_url.startswith("postgresql+psycopg://user:pass@ep-cool.neon.tech")
+        assert settings.cors_origin_list == ["https://nexora.vercel.app", "http://localhost:3000"]
+        assert settings.cookie_samesite_value == "none"
+        assert settings.email_delivery_configured is True
+
+        captured: list[tuple[str, dict]] = []
+
+        class FakeResp:
+            def raise_for_status(self) -> None:
+                return None
+
+        def fake_post(url: str, **kwargs):
+            captured.append((url, kwargs))
+            return FakeResp()
+
+        monkeypatch.setattr("app.services.email_service.httpx.post", fake_post)
+        mode, preview = deliver_otp_email(
+            recipient_email="visitor@example.com",
+            recipient_name="Visitor",
+            otp_code="123456",
+            purpose="signup",
+            expire_seconds=300,
+        )
+        assert mode == "smtp"
+        assert preview is None
+        assert captured[0][0] == "https://api.brevo.com/v3/smtp/email"
+        assert captured[0][1]["headers"]["api-key"] == "xkeysib-test-key"
+    finally:
+        get_settings.cache_clear()

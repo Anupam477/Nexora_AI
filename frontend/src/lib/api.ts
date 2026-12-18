@@ -61,7 +61,7 @@ export function getApiBaseUrl(): string {
     ) {
       try {
         const parsed = new URL(configured);
-        const portPart = parsed.port ? `:${parsed.port}` : ":8000";
+        const portPart = parsed.port ? `:${parsed.port}` : "";
         return `${parsed.protocol}//${pageHost}${portPart}`;
       } catch {
         return `http://${pageHost}:8000`;
@@ -70,6 +70,30 @@ export function getApiBaseUrl(): string {
   }
 
   return configured;
+}
+
+const AUTH_TOKEN_STORAGE_KEY = "nexora_auth_token";
+
+function getStoredAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredAuthToken(token: string | null | undefined): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token && token.trim()) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token.trim());
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in locked-down browser contexts.
+  }
 }
 
 export class ApiError extends Error {
@@ -111,6 +135,10 @@ async function fetchRaw(
   ) {
     headers.set("Content-Type", "application/json");
   }
+  const token = getStoredAuthToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
 
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...options,
@@ -120,6 +148,9 @@ async function fetchRaw(
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      setStoredAuthToken(null);
+    }
     const message = await parseErrorDetail(response);
     throw new ApiError(message, response.status);
   }
@@ -158,12 +189,16 @@ export function fetchBackendHealth(): Promise<HealthResponse> {
   return getJson<HealthResponse>("/api/v1/health");
 }
 
-export function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
-  return mutateJson<AuthResponse>("POST", "/api/v1/auth/register", payload);
+export async function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
+  const res = await mutateJson<AuthResponse>("POST", "/api/v1/auth/register", payload);
+  setStoredAuthToken(res.access_token);
+  return res;
 }
 
-export function loginUser(payload: LoginPayload): Promise<AuthResponse> {
-  return mutateJson<AuthResponse>("POST", "/api/v1/auth/login", payload);
+export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
+  const res = await mutateJson<AuthResponse>("POST", "/api/v1/auth/login", payload);
+  setStoredAuthToken(res.access_token);
+  return res;
 }
 
 export function requestEmailOtp(
@@ -172,25 +207,35 @@ export function requestEmailOtp(
   return mutateJson<OtpRequestResponse>("POST", "/api/v1/auth/otp/request", payload);
 }
 
-export function verifyEmailOtp(payload: OtpVerifyPayload): Promise<AuthResponse> {
-  return mutateJson<AuthResponse>("POST", "/api/v1/auth/otp/verify", payload);
+export async function verifyEmailOtp(payload: OtpVerifyPayload): Promise<AuthResponse> {
+  const res = await mutateJson<AuthResponse>("POST", "/api/v1/auth/otp/verify", payload);
+  setStoredAuthToken(res.access_token);
+  return res;
 }
 
-export function logoutUser(): Promise<{ message: string }> {
-  return mutateJson<{ message: string }>("POST", "/api/v1/auth/logout");
+export async function logoutUser(): Promise<{ message: string }> {
+  try {
+    return await mutateJson<{ message: string }>("POST", "/api/v1/auth/logout");
+  } finally {
+    setStoredAuthToken(null);
+  }
 }
 
 export function fetchCurrentUser(): Promise<User> {
   return getJson<User>("/api/v1/auth/me");
 }
 
-export function fetchSessionStatus(): Promise<{
+export async function fetchSessionStatus(): Promise<{
   authenticated: boolean;
   user: User | null;
 }> {
-  return getJson<{ authenticated: boolean; user: User | null }>(
+  const session = await getJson<{ authenticated: boolean; user: User | null }>(
     "/api/v1/auth/session"
   );
+  if (!session.authenticated) {
+    setStoredAuthToken(null);
+  }
+  return session;
 }
 
 export function fetchDashboardSummary(): Promise<DashboardSummaryResponse> {

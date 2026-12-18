@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
     AUTH_COOKIE_NAME: str = "nexora_access_token"
     AUTH_COOKIE_SECURE: bool = False
+    AUTH_COOKIE_SAMESITE: str = "lax"
 
     # Passwordless Email OTP & Rate Limiting settings
     OTP_LENGTH: int = 6
@@ -57,7 +58,9 @@ class Settings(BaseSettings):
     OTP_HASH_PEPPER: str = ""
     OTP_DEV_FALLBACK_EXPOSE: bool = True
 
-    # SMTP Email Delivery settings (optional in dev; required for real email delivery)
+    # Email Delivery settings (Brevo/Resend HTTPS APIs for cloud free tier, or SMTP)
+    BREVO_API_KEY: str = ""
+    RESEND_API_KEY: str = ""
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""
@@ -99,9 +102,29 @@ class Settings(BaseSettings):
         return models
 
     @property
+    def normalized_database_url(self) -> str:
+        """Normalize postgres:// or postgresql:// URLs (e.g. Neon/Render) for psycopg3."""
+        url = self.DATABASE_URL.strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://") :]
+        return url
+
+    @property
+    def cookie_samesite_value(self) -> str:
+        """Return a valid FastAPI/Starlette SameSite cookie policy."""
+        val = self.AUTH_COOKIE_SAMESITE.strip().lower()
+        return val if val in {"lax", "strict", "none"} else "lax"
+
+    @property
     def cors_origin_list(self) -> list[str]:
-        """Parse comma-separated CORS origins into a clean list."""
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        """Parse comma-separated CORS origins cleanly without trailing slashes."""
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip().rstrip("/")
+        ]
 
     @property
     def max_upload_size_bytes(self) -> int:
@@ -114,12 +137,21 @@ class Settings(BaseSettings):
         return bool(self.SMTP_HOST.strip() and self.SMTP_FROM_EMAIL.strip())
 
     @property
+    def email_delivery_configured(self) -> bool:
+        """Return True when HTTPS email API (Brevo/Resend) or SMTP is configured."""
+        return bool(
+            (self.BREVO_API_KEY.strip() and self.SMTP_FROM_EMAIL.strip())
+            or (self.RESEND_API_KEY.strip() and self.SMTP_FROM_EMAIL.strip())
+            or self.smtp_configured
+        )
+
+    @property
     def allow_dev_otp_preview(self) -> bool:
         """Never expose dev OTP outside non-production local fallback mode."""
         return (
             self.ENVIRONMENT.strip().lower() != "production"
             and self.DEBUG
-            and not self.smtp_configured
+            and not self.email_delivery_configured
             and self.OTP_DEV_FALLBACK_EXPOSE
         )
 
@@ -137,8 +169,8 @@ class Settings(BaseSettings):
                 warnings.append("AUTH_COOKIE_SECURE=false; set true for HTTPS production.")
             if "*" in self.cors_origin_list:
                 warnings.append("Avoid wildcard '*' in CORS_ORIGINS.")
-            if not self.smtp_configured:
-                warnings.append("SMTP_HOST is not configured; real OTP emails cannot be delivered.")
+            if not self.email_delivery_configured:
+                warnings.append("No email provider (BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST) configured; real OTP emails cannot be delivered.")
         return warnings
 
 

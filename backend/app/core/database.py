@@ -13,19 +13,20 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 # pool_pre_ping=True automatically detects and refreshes stale database connections.
+_db_url = settings.normalized_database_url
 _engine_kwargs: dict[str, object] = {"pool_pre_ping": True}
-if settings.DATABASE_URL.startswith("postgresql"):
+if _db_url.startswith("postgresql"):
     _engine_kwargs.update(
         {
             "pool_size": settings.DB_POOL_SIZE,
             "max_overflow": settings.DB_MAX_OVERFLOW,
             "pool_timeout": settings.DB_POOL_TIMEOUT,
             "pool_recycle": 1800,
-            "connect_args": {"connect_timeout": 2, "prepare_threshold": None},
+            "connect_args": {"connect_timeout": 10, "prepare_threshold": None},
         }
     )
 
-engine = create_engine(settings.DATABASE_URL, **_engine_kwargs)
+engine = create_engine(_db_url, **_engine_kwargs)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

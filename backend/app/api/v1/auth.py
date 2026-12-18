@@ -26,13 +26,13 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 def _set_auth_cookie(response: Response, token: str) -> None:
-    """Store JWT in an HttpOnly SameSite=Lax cookie to protect against XSS theft."""
+    """Store JWT in an HttpOnly cookie with configurable SameSite policy."""
     settings = get_settings()
     response.set_cookie(
         key=settings.AUTH_COOKIE_NAME,
         value=token,
         httponly=True,
-        samesite="lax",
+        samesite=settings.cookie_samesite_value,
         secure=settings.AUTH_COOKIE_SECURE,
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         path="/",
@@ -134,7 +134,7 @@ def logout(response: Response) -> dict[str, str]:
         key=settings.AUTH_COOKIE_NAME,
         path="/",
         httponly=True,
-        samesite="lax",
+        samesite=settings.cookie_samesite_value,
         secure=settings.AUTH_COOKIE_SECURE,
     )
     return {"message": "Logged out successfully."}
