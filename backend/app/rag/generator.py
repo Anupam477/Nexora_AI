@@ -286,7 +286,7 @@ class GeminiAnswerGenerator:
             prompt=self._general_prompt(question, chat_history),
             system_instruction=build_general_system_instruction(client_timezone),
             temperature=0.6,
-            max_output_tokens=512,
+            max_output_tokens=1024,
             thinking_level="MINIMAL",
         )
 
@@ -301,7 +301,7 @@ class GeminiAnswerGenerator:
             prompt=self._general_prompt(question, chat_history),
             system_instruction=build_general_system_instruction(client_timezone),
             temperature=0.6,
-            max_output_tokens=512,
+            max_output_tokens=1024,
             thinking_level="MINIMAL",
         )
 

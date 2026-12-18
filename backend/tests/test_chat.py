@@ -518,3 +518,85 @@ def test_clock_queries_and_live_system_time_instruction() -> None:
     assert "Current Local Date & Time (Asia/Kolkata):" in ist_prompt
     fallback_prompt = build_general_system_instruction("Invalid/Timezone")
     assert "Current Local Date & Time (" in fallback_prompt
+
+
+def test_broad_everyday_chat_and_followup_continuity(chat_env) -> None:
+    """Math, coding, email drafting, career tips, and General follow-ups must never be hijacked by docs."""
+    for general_prompt in (
+        "25 * 48",
+        "what is python",
+        "write a leave email to my manager",
+        "how to create an html table",
+        "career growth tips",
+        "how to learn coding fast",
+        "explain docker simply",
+        "who is virat kohli",
+    ):
+        assert _is_casual_chat_message(general_prompt) is True
+
+    # Real doc-explicit prompts stay routed to RAG
+    assert _is_casual_chat_message("Explain the security handbook policy") is False
+    assert _is_casual_chat_message("Write a summary about Q4 revenue") is False
+
+    # Weak coding chunk noise from DB is rejected cleanly
+    noise = AdvancedRetrievedChunk(
+        chunk_id=uuid.uuid4(),
+        document_id=uuid.uuid4(),
+        document_title="Q4 Report",
+        filename="report.pdf",
+        file_type="pdf",
+        chunk_index=0,
+        page_number=1,
+        sheet_name=None,
+        content="We scaled fast this year.",
+        similarity_score=0.526,
+        vector_score=0.526,
+        keyword_score=0.1548,
+        rerank_score=0.5218,
+    )
+    assert _has_relevant_chunks([noise], "random unclassified question") is False
+
+    client, _, fake_embedder = chat_env
+    headers = _register_headers(client, "General Chat User", "genchat@nexora.ai")
+    up = client.post(
+        "/api/v1/documents/upload",
+        headers=headers,
+        files={
+            "file": (
+                "q4_financials.docx",
+                _make_docx("Q4 revenue reached 14.8M with 28% YoY growth."),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    doc_id = up.json()["id"]
+    assert client.post(f"/api/v1/rag/documents/{doc_id}/index", headers=headers).status_code == 200
+
+    # Normal prompt + short follow-up stay cleanly in General AI without calling embeddings
+    t1 = client.post(
+        "/api/v1/chat/ask",
+        headers=headers,
+        json={"question": "Write a leave email to my manager"},
+    )
+    assert t1.status_code == 200
+    assert t1.json()["retrieval_mode"] == "general"
+    convo_id = t1.json()["conversation_id"]
+
+    t2 = client.post(
+        "/api/v1/chat/ask",
+        headers=headers,
+        json={"question": "Make it shorter", "conversation_id": convo_id},
+    )
+    assert t2.status_code == 200
+    assert t2.json()["retrieval_mode"] == "general"
+    assert fake_embedder.query_calls == 0
+
+    # New document-relevant topic right after General AI turns MUST switch cleanly back to RAG
+    t3 = client.post(
+        "/api/v1/chat/ask",
+        headers=headers,
+        json={"question": "What was the Q4 revenue growth?", "conversation_id": convo_id},
+    )
+    assert t3.status_code == 200
+    assert t3.json()["retrieval_mode"] == "hybrid"
+    assert t3.json()["assistant_message"]["is_grounded"] is True

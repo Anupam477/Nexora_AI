@@ -44,6 +44,7 @@ OUT_OF_CONTEXT_REPLY = (
 
 _NON_ALNUM_RE = re.compile(r"[^\w\s]")
 _REPEAT_CHAR_RE = re.compile(r"(.)\1+")
+_MATH_EXPR_RE = re.compile(r"^[\d\s+\-*/().%=^?]+$")
 _DOC_INTENT_KEYWORDS = frozenset(
     {
         "doc",
@@ -58,38 +59,26 @@ _DOC_INTENT_KEYWORDS = frozenset(
         "xlsx",
         "excel",
         "sheet",
-        "page",
-        "report",
-        "table",
-        "summary",
-        "summarize",
+        "spreadsheet",
         "policy",
         "policies",
         "handbook",
         "clause",
         "invoice",
-        "section",
         "revenue",
         "budget",
         "sales",
         "target",
         "targets",
-        "metric",
-        "metrics",
-        "figure",
-        "figures",
-        "data",
         "excerpt",
         "chunk",
         "citation",
+        "citations",
         "nexora",
         "q1",
         "q2",
         "q3",
         "q4",
-        "quarter",
-        "annual",
-        "growth",
     }
 )
 _GENERAL_CLOCK_AND_CHAT_KEYWORDS = frozenset(
@@ -232,9 +221,71 @@ _GREETING_STARTERS = (
 )
 
 
+_GENERAL_NON_DOC_TOPICS = _GENERAL_CLOCK_AND_CHAT_KEYWORDS | frozenset(
+    {
+        "python",
+        "javascript",
+        "typescript",
+        "java",
+        "cpp",
+        "html",
+        "css",
+        "react",
+        "nextjs",
+        "docker",
+        "sql",
+        "git",
+        "algorithm",
+        "leetcode",
+        "coding",
+        "programming",
+        "code",
+        "email",
+        "essay",
+        "recipe",
+        "workout",
+        "diet",
+        "cricket",
+        "movie",
+        "song",
+        "lyrics",
+        "motivation",
+        "motivational",
+        "quote",
+        "career",
+        "interview",
+        "translate",
+        "calculate",
+    }
+)
+_GENERAL_TASK_PREFIXES = (
+    "write a ",
+    "write an ",
+    "draft a ",
+    "compose a ",
+    "translate ",
+    "explain ",
+    "who is ",
+    "who was ",
+    "capital of ",
+    "meaning of ",
+    "full form of ",
+    "how to create ",
+    "how to learn ",
+    "how to make ",
+    "give me ",
+    "suggest ",
+    "tell me a ",
+)
+
+
 def _is_casual_chat_message(question: str) -> bool:
-    """Detect pure greetings, small-talk, and clock/date chats that never need RAG."""
-    normalized = " ".join(_NON_ALNUM_RE.sub(" ", question.lower()).split())
+    """Detect pure greetings, small-talk, and clock/general prompts that never need RAG."""
+    stripped = question.strip()
+    if _MATH_EXPR_RE.fullmatch(stripped) and any(ch.isdigit() for ch in stripped):
+        return True
+
+    normalized = " ".join(_NON_ALNUM_RE.sub(" ", stripped.lower()).split())
     if not normalized:
         return False
     collapsed = _REPEAT_CHAR_RE.sub(r"\1", normalized)
@@ -249,8 +300,62 @@ def _is_casual_chat_message(question: str) -> bool:
         for prefix in _GREETING_STARTERS
     ):
         return True
-    if len(words) <= 10 and (_GENERAL_CLOCK_AND_CHAT_KEYWORDS & word_set):
+    if len(words) <= 10 and (_GENERAL_NON_DOC_TOPICS & word_set):
         return True
+    if any(normalized.startswith(prefix) for prefix in _GENERAL_TASK_PREFIXES):
+        return True
+    return False
+
+
+_GENERAL_FOLLOWUP_WORDS = frozenset(
+    {
+        "it",
+        "its",
+        "that",
+        "this",
+        "those",
+        "these",
+        "them",
+        "shorter",
+        "longer",
+        "simpler",
+        "easier",
+        "more",
+        "else",
+        "another",
+        "again",
+        "example",
+        "line",
+        "step",
+        "continue",
+        "above",
+        "previous",
+        "why",
+        "how",
+    }
+)
+
+
+def _should_skip_rag_for_turn(
+    question: str,
+    prior_list: Sequence[Message],
+    effective_doc_ids: Sequence[uuid.UUID],
+) -> bool:
+    """Route general chat and true conversational follow-ups without hijacking via documents."""
+    if _is_casual_chat_message(question):
+        return True
+    if effective_doc_ids:
+        return False
+    words = set(_NON_ALNUM_RE.sub(" ", question.lower()).split())
+    if _DOC_INTENT_KEYWORDS & words:
+        return False
+    last_assistant = next(
+        (m for m in reversed(prior_list) if m.role == "assistant"),
+        None,
+    )
+    if last_assistant is not None and not last_assistant.is_grounded:
+        if len(words) <= 2 or bool(_GENERAL_FOLLOWUP_WORDS & words):
+            return True
     return False
 
 
@@ -265,10 +370,13 @@ def _has_relevant_chunks(
     if _DOC_INTENT_KEYWORDS & q_words:
         return True
     for chunk in chunks:
+        rerank_score = float(getattr(chunk, "rerank_score", 0.0) or 0.0)
         kw_score = float(getattr(chunk, "keyword_score", 0.0) or 0.0)
         vec_score = getattr(chunk, "vector_score", None)
-        semantic_score = float(chunk.similarity_score if vec_score is None else vec_score)
-        if kw_score >= 0.15 or semantic_score >= 0.60:
+        semantic_score = float(
+            chunk.similarity_score if vec_score is None else vec_score
+        )
+        if kw_score >= 0.35 or rerank_score >= 0.60 or semantic_score >= 0.68:
             return True
     return False
 
@@ -723,7 +831,9 @@ def _prepare_chat_turn(
 
     started = time.perf_counter()
     rewritten_display: str | None = None
-    skip_rag = _is_casual_chat_message(cleaned_question) or not _has_indexed_documents(
+    skip_rag = _should_skip_rag_for_turn(
+        cleaned_question, prior_list, effective_doc_ids
+    ) or not _has_indexed_documents(
         db=db,
         current_user=current_user,
         document_ids=effective_doc_ids,
