@@ -960,6 +960,35 @@ def _sse_event(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
+def _cleanup_failed_stream_turn(
+    session_factory: sessionmaker[Session],
+    convo_id: uuid.UUID,
+    user_msg_id: uuid.UUID,
+    delete_empty_convo: bool,
+) -> None:
+    """Remove orphaned user message (and empty newly-created thread) if SSE Phase 2 fails."""
+    try:
+        with session_factory() as db:
+            user_msg = db.get(Message, user_msg_id)
+            if user_msg is not None:
+                db.delete(user_msg)
+                db.flush()
+            if delete_empty_convo:
+                convo = db.get(Conversation, convo_id)
+                if convo is not None:
+                    has_messages = (
+                        db.query(Message.id)
+                        .filter(Message.conversation_id == convo_id)
+                        .first()
+                        is not None
+                    )
+                    if not has_messages:
+                        db.delete(convo)
+            db.commit()
+    except Exception:
+        pass
+
+
 def ask_question(
     db: Session,
     current_user: User,
@@ -1082,6 +1111,7 @@ def stream_question_events(
             convo_id = turn.convo.id
             convo_title = turn.convo.title
             user_msg_id = turn.user_msg.id
+            created_new_convo = conversation_id is None
             user_msg_dto = _message_to_response(turn.user_msg)
             cleaned_question = turn.cleaned_question
             chat_history = list(turn.chat_history)
@@ -1252,8 +1282,20 @@ def stream_question_events(
     except GeneratorExit:
         return
     except HTTPException as exc:
+        _cleanup_failed_stream_turn(
+            session_factory,
+            convo_id,
+            user_msg_id,
+            delete_empty_convo=created_new_convo,
+        )
         yield _sse_event({"type": "error", "detail": str(exc.detail)})
     except Exception as exc:
+        _cleanup_failed_stream_turn(
+            session_factory,
+            convo_id,
+            user_msg_id,
+            delete_empty_convo=created_new_convo,
+        )
         yield _sse_event(
             {"type": "error", "detail": str(exc) or "Failed to generate answer."}
         )

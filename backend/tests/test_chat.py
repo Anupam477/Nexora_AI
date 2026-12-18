@@ -18,9 +18,13 @@ from app.api.v1.rag import _optional_embedder
 from app.core.config import get_settings
 from app.core.database import Base, get_db, get_session_factory
 from app.main import app
-from app.rag.advanced import AdvancedRetrievedChunk, needs_query_rewrite
+from app.rag.advanced import AdvancedRetrievedChunk, GeminiQueryRewriter, needs_query_rewrite
 from app.rag.embeddings import build_fast_thinking_config, l2_normalize
-from app.rag.generator import build_general_system_instruction
+from app.rag.generator import (
+    AnswerGenerationError,
+    GeminiAnswerGenerator,
+    build_general_system_instruction,
+)
 from app.rag.retriever import RetrievedChunk
 from app.services.chat_service import (
     _extract_cited_answer_and_citations,
@@ -600,3 +604,203 @@ def test_broad_everyday_chat_and_followup_continuity(chat_env) -> None:
     assert t3.status_code == 200
     assert t3.json()["retrieval_mode"] == "hybrid"
     assert t3.json()["assistant_message"]["is_grounded"] is True
+
+
+def test_gemini_retry_and_fallback_on_transient_errors(monkeypatch) -> None:
+    """503/high-demand errors switch to fallback models cleanly and hide raw SDK dicts."""
+    calls: list[tuple[str, str, object | None]] = []
+
+    class FakeChunk:
+        def __init__(self, text: str) -> None:
+            self.text = text
+
+    class FakeResponse:
+        def __init__(self, text: str) -> None:
+            self.text = text
+
+    class FakeModels:
+        @property
+        def mode(self) -> str:
+            return current_mode["value"]
+
+        def generate_content(self, *, model: str, contents: str, config=None):
+            thinking_cfg = getattr(config, "thinking_config", None)
+            calls.append(("sync", model, thinking_cfg))
+            if self.mode == "fallback_sync" and model == "gemini-3.5-flash-lite":
+                raise RuntimeError(
+                    "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand.'}}"
+                )
+            if self.mode in {"all_503", "mid_stream"}:
+                raise RuntimeError(
+                    "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'high demand'}}"
+                )
+            if self.mode == "auth_fail":
+                raise RuntimeError("401 UNAUTHENTICATED: API_KEY_INVALID")
+            return FakeResponse("Subject: Leave Request\n\nDear Manager, please approve my leave.")
+
+        def generate_content_stream(self, *, model: str, contents: str, config=None):
+            thinking_cfg = getattr(config, "thinking_config", None)
+            calls.append(("stream", model, thinking_cfg))
+            if self.mode == "fallback_stream" and model == "gemini-3.5-flash-lite":
+                raise RuntimeError(
+                    "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'high demand'}}"
+                )
+            if self.mode == "mid_stream":
+                def _broken():
+                    yield FakeChunk("Partial ")
+                    raise ConnectionResetError("503 unavailable mid-stream")
+
+                return iter(_broken())
+            if self.mode == "all_503":
+                raise RuntimeError(
+                    "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'high demand'}}"
+                )
+            if self.mode == "auth_fail":
+                raise RuntimeError("401 UNAUTHENTICATED: API_KEY_INVALID")
+            return iter([FakeChunk("Subject: "), FakeChunk("Leave Request")])
+
+    class FakeClient:
+        def __init__(self) -> None:
+            self.models = FakeModels()
+
+    current_mode = {"value": "fallback_sync"}
+    monkeypatch.setattr(
+        "app.rag.generator.get_genai_client",
+        lambda _key: FakeClient(),
+    )
+
+    gen = GeminiAnswerGenerator(
+        api_key="test-key",
+        model_name="gemini-3.5-flash-lite",
+        fallback_models=["gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"],
+        retry_delay_seconds=0.0,
+    )
+
+    # 1. Sync generation recovers via fallback model
+    out = gen.generate_general_answer("write a leave email to my manager")
+    assert "Leave Request" in out
+    assert [c[1] for c in calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+    ]
+    assert calls[0][2] is not None and calls[1][2] is not None
+
+    # 2. Stream generation recovers via fallback before first token
+    calls.clear()
+    current_mode["value"] = "fallback_stream"
+    streamed = "".join(gen.stream_general_answer("write a leave email to my manager"))
+    assert streamed == "Subject: Leave Request"
+    assert [c[1] for c in calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+    ]
+
+    # 3. Mid-stream interruption fails cleanly without restarting/duplicating text
+    calls.clear()
+    current_mode["value"] = "mid_stream"
+    with pytest.raises(AnswerGenerationError) as mid_exc:
+        list(gen.stream_general_answer("write a leave email to my manager"))
+    assert "high AI demand" in str(mid_exc.value)
+    assert "{'error':" not in str(mid_exc.value)
+    assert len(calls) == 1
+
+    # 4. Total 503 failure tries fallbacks + 1 final primary retry and surfaces clean message
+    calls.clear()
+    current_mode["value"] = "all_503"
+    with pytest.raises(AnswerGenerationError) as all_exc:
+        list(gen.stream_general_answer("write a leave email to my manager"))
+    assert "high AI demand" in str(all_exc.value)
+    assert "{'error':" not in str(all_exc.value)
+    assert [c[1] for c in calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite-preview",
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash-lite",
+    ]
+
+    # 5. Auth errors stop immediately without fallback waste
+    calls.clear()
+    current_mode["value"] = "auth_fail"
+    with pytest.raises(AnswerGenerationError) as auth_exc:
+        gen.generate_general_answer("hello")
+    assert "authentication failed" in str(auth_exc.value).lower()
+    assert len(calls) == 1
+
+
+def test_stream_error_cleans_up_orphaned_user_turn_and_empty_convo(chat_env) -> None:
+    """When SSE generation fails fatally in Phase 2, orphaned user messages/empty threads are rolled back."""
+    client, fake_gen, _ = chat_env
+    headers = _register_headers(client, "Cleanup User", "cleanup@nexora.ai")
+
+    class FailingStreamGenerator:
+        model_name = "gemini-3.5-flash-lite"
+
+        def generate_answer(self, question: str, chunks, chat_history=()) -> str:
+            raise AnswerGenerationError("LUNA is experiencing high AI demand right now. Please try again in a few seconds.")
+
+        def generate_general_answer(self, question: str, chat_history=(), client_timezone=None) -> str:
+            raise AnswerGenerationError("LUNA is experiencing high AI demand right now. Please try again in a few seconds.")
+
+        def stream_general_answer(self, question: str, chat_history=(), client_timezone=None):
+            raise AnswerGenerationError("LUNA is experiencing high AI demand right now. Please try again in a few seconds.")
+            yield ""
+
+    # 1. Failing new conversation leaves ZERO empty phantom threads in DB
+    app.dependency_overrides[_optional_generator] = lambda: FailingStreamGenerator()
+    res_new = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": "write a leave email to my manager"},
+    )
+    assert res_new.status_code == 200
+    events_new = _parse_sse_events(res_new.text)
+    assert [e["type"] for e in events_new] == ["meta", "error"]
+    assert "high AI demand" in events_new[-1]["detail"]
+    convos_after_fail = client.get("/api/v1/chat/conversations", headers=headers)
+    assert convos_after_fail.status_code == 200
+    assert convos_after_fail.json() == []
+
+    # 2. Successful turn creates thread; subsequent failing turn rolls back ONLY the failed user message
+    app.dependency_overrides[_optional_generator] = lambda: fake_gen
+    res_ok = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": "hello luna"},
+    )
+    assert res_ok.status_code == 200
+    convo_id = _parse_sse_events(res_ok.text)[-1]["response"]["conversation_id"]
+
+    app.dependency_overrides[_optional_generator] = lambda: FailingStreamGenerator()
+    res_fail_2 = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": "write a leave email to my manager", "conversation_id": convo_id},
+    )
+    assert res_fail_2.status_code == 200
+    assert _parse_sse_events(res_fail_2.text)[-1]["type"] == "error"
+
+    detail = client.get(f"/api/v1/chat/conversations/{convo_id}", headers=headers)
+    assert detail.status_code == 200
+    msgs = detail.json()["messages"]
+    assert len(msgs) == 2
+    assert [m["role"] for m in msgs] == ["user", "assistant"]
+
+
+def test_query_rewriter_survives_upstream_503(monkeypatch) -> None:
+    """Query rewriter returns clean deterministic fallback if Gemini returns 503."""
+
+    class BoomModels:
+        def generate_content(self, **kwargs):
+            raise RuntimeError("503 UNAVAILABLE")
+
+    class BoomClient:
+        models = BoomModels()
+
+    monkeypatch.setattr("app.rag.advanced.get_genai_client", lambda _key: BoomClient())
+    rewriter = GeminiQueryRewriter(api_key="dummy-key")
+    rewritten = rewriter.rewrite(
+        "What about EMEA?",
+        [("user", "What was Q4 revenue in APAC?")],
+    )
+    assert "Q4 revenue" in rewritten
+    assert "EMEA" in rewritten

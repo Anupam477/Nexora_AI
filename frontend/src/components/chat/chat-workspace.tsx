@@ -266,6 +266,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     const tempUserId = optimisticMsg.id;
     const tempAssistantId = `temp-assistant-${seq}`;
 
+    const priorConvoId = activeConvoId;
     let currentUserId = tempUserId;
     let activeStreamConvoId = activeConvoId ?? "pending";
     let targetStreamText = "";
@@ -383,9 +384,15 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
         pacerTimer = null;
       }
       if (controller.signal.aborted) return;
+      if (priorConvoId === null) {
+        setActiveConvoId(null);
+      }
       setMessages((prev) =>
         prev.filter(
-          (m) => m.id !== tempUserId && m.id !== tempAssistantId
+          (m) =>
+            m.id !== tempUserId &&
+            m.id !== currentUserId &&
+            m.id !== tempAssistantId
         )
       );
       setError(getErrorMessage(err, "Failed to generate answer."));

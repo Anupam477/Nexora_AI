@@ -75,6 +75,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     GEMINI_CHAT_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_FALLBACK_CHAT_MODELS: str = "gemini-3.1-flash-lite-preview,gemini-3-flash-preview"
     EMBEDDING_DIMENSION: int = 768
     RAG_CHUNK_SIZE: int = 900
     RAG_CHUNK_OVERLAP: int = 150
@@ -86,6 +87,16 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def fallback_chat_model_list(self) -> list[str]:
+        """Parse comma-separated fallback Gemini chat models, preserving order without duplicates."""
+        models: list[str] = []
+        for raw in self.GEMINI_FALLBACK_CHAT_MODELS.split(","):
+            candidate = raw.strip()
+            if candidate and candidate != self.GEMINI_CHAT_MODEL and candidate not in models:
+                models.append(candidate)
+        return models
 
     @property
     def cors_origin_list(self) -> list[str]:
