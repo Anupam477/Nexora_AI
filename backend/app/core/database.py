@@ -84,6 +84,28 @@ def init_db() -> None:
                         "ON document_chunks USING gin (to_tsvector('english', content))"
                     )
                 )
+
+        admin_emails = get_settings().admin_email_set
+        if admin_emails:
+            from sqlalchemy import func as sa_func, select as sa_select
+            from app.models.user import User
+
+            with SessionLocal() as db:
+                owners = (
+                    db.execute(
+                        sa_select(User).where(
+                            sa_func.lower(User.email).in_(admin_emails),
+                            User.role != "admin",
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                for owner in owners:
+                    owner.role = "admin"
+                    db.add(owner)
+                if owners:
+                    db.commit()
     except SQLAlchemyError as exc:
         logger.warning("Database table initialization skipped (%s).", exc.__class__.__name__)
 

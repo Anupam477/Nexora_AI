@@ -336,3 +336,62 @@ def test_cloud_config_normalization_and_https_otp_email(monkeypatch) -> None:
         assert captured[0][1]["headers"]["api-key"] == "xkeysib-test-key"
     finally:
         get_settings.cache_clear()
+
+
+def test_configured_admin_emails_lock_first_user_and_promote_owner(
+    auth_client: TestClient,
+    monkeypatch,
+) -> None:
+    """When ADMIN_EMAILS is set, strangers stay member even if first, and owner auto-promotes."""
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("ADMIN_EMAILS", "owner@nexora.ai")
+    get_settings.cache_clear()
+    try:
+        # Stranger signs up first on fresh DB -> stays member (NOT admin!)
+        stranger = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "First Stranger",
+                "email": "stranger@nexora.ai",
+                "password": "Password123",
+            },
+        )
+        assert stranger.status_code == 201
+        assert stranger.json()["user"]["role"] == "member"
+
+        # Owner signs up later -> receives admin automatically
+        owner = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Workspace Owner",
+                "email": "owner@nexora.ai",
+                "password": "Password123",
+            },
+        )
+        assert owner.status_code == 201
+        assert owner.json()["user"]["role"] == "admin"
+
+        # Another pre-existing member promoted via ADMIN_EMAILS + login
+        late_owner = auth_client.post(
+            "/api/v1/auth/register",
+            json={
+                "full_name": "Co-Owner",
+                "email": "coowner@nexora.ai",
+                "password": "Password123",
+            },
+        )
+        assert late_owner.status_code == 201
+        assert late_owner.json()["user"]["role"] == "member"
+
+        monkeypatch.setenv("ADMIN_EMAILS", "owner@nexora.ai, coowner@nexora.ai")
+        get_settings.cache_clear()
+
+        login_res = auth_client.post(
+            "/api/v1/auth/login",
+            json={"email": "coowner@nexora.ai", "password": "Password123"},
+        )
+        assert login_res.status_code == 200
+        assert login_res.json()["user"]["role"] == "admin"
+    finally:
+        get_settings.cache_clear()

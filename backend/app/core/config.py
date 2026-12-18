@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     AUTH_COOKIE_NAME: str = "nexora_access_token"
     AUTH_COOKIE_SECURE: bool = False
     AUTH_COOKIE_SAMESITE: str = "lax"
+    ADMIN_EMAILS: str = ""
 
     # Passwordless Email OTP & Rate Limiting settings
     OTP_LENGTH: int = 6
@@ -110,6 +111,15 @@ class Settings(BaseSettings):
         if url.startswith("postgresql://"):
             return "postgresql+psycopg://" + url[len("postgresql://") :]
         return url
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        """Parse comma-separated lowercase owner/admin emails."""
+        return {
+            email.strip().lower()
+            for email in self.ADMIN_EMAILS.split(",")
+            if email.strip()
+        }
 
     @property
     def cookie_samesite_value(self) -> str:

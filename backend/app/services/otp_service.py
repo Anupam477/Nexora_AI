@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.security import generate_otp_code, hash_otp_code, verify_otp_digest
 from app.models.otp import EmailOtpChallenge
 from app.models.user import User
-from app.services.auth_service import create_user_record
+from app.services.auth_service import create_user_record, sync_configured_admin_role
 from app.services.dashboard_service import log_activity
 from app.services.email_service import deliver_otp_email
 
@@ -318,6 +318,7 @@ def verify_email_otp(
         user.email_verified = True
         db.add(user)
 
+    sync_configured_admin_role(db, user)
     log_activity(
         db=db,
         user_id=user.id,

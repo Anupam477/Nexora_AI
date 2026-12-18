@@ -4,10 +4,25 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import hash_password, verify_password
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
 from app.services.dashboard_service import log_activity
+
+
+def sync_configured_admin_role(db: Session, user: User) -> bool:
+    """Promote accounts configured in ADMIN_EMAILS to admin automatically."""
+    admin_emails = get_settings().admin_email_set
+    if (
+        admin_emails
+        and user.email.strip().lower() in admin_emails
+        and user.role != "admin"
+    ):
+        user.role = "admin"
+        db.add(user)
+        return True
+    return False
 
 
 def create_user_record(
@@ -18,9 +33,13 @@ def create_user_record(
     email_verified: bool = True,
     commit: bool = True,
 ) -> User:
-    """Shared user creation helper assigning admin role to the first account."""
+    """Assign admin to configured ADMIN_EMAILS (or first user when ADMIN_EMAILS is unset)."""
+    admin_emails = get_settings().admin_email_set
     total_users = db.execute(select(func.count(User.id))).scalar_one()
-    assigned_role = "admin" if total_users == 0 else "member"
+    if admin_emails:
+        assigned_role = "admin" if normalized_email in admin_emails else "member"
+    else:
+        assigned_role = "admin" if total_users == 0 else "member"
 
     user = User(
         full_name=full_name.strip(),
@@ -101,6 +120,7 @@ def authenticate_user(db: Session, email: str, password: str) -> User:
             detail="This account has been deactivated. Contact your workspace administrator.",
         )
 
+    sync_configured_admin_role(db, user)
     log_activity(
         db=db,
         user_id=user.id,
