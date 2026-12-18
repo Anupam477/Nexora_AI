@@ -15,10 +15,30 @@ class Settings(BaseSettings):
     # Comma-separated frontend origins allowed to access the backend API
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
-    # PostgreSQL + pgvector connection string
+    # PostgreSQL + pgvector connection string and pool sizing
     DATABASE_URL: str = (
         "postgresql+psycopg://nexora_user:nexora_password_change_me@localhost:5432/nexora_ai"
     )
+    DB_POOL_SIZE: int = 20
+    DB_MAX_OVERFLOW: int = 30
+    DB_POOL_TIMEOUT: int = 10
+
+    # Redis Cache, Rate Limiting & Background Queue settings
+    REDIS_URL: str = ""
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_CHAT_PER_MINUTE: int = 20
+    RATE_LIMIT_UPLOAD_PER_MINUTE: int = 10
+    RATE_LIMIT_SEARCH_PER_MINUTE: int = 40
+    EMBEDDING_CACHE_TTL_SECONDS: int = 900
+    BACKGROUND_QUEUE_ENABLED: bool = False
+
+    # Storage backend settings ("local" or "s3")
+    STORAGE_BACKEND: str = "local"
+    S3_BUCKET: str = ""
+    S3_REGION: str = "auto"
+    S3_ENDPOINT_URL: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
 
     # JWT & Cookie Authentication settings
     JWT_SECRET_KEY: str = "nexora-dev-secret-change-in-production-32chars-min"

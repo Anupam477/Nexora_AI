@@ -1,12 +1,14 @@
 """Gemini embedding client with Matryoshka L2 normalization and clean DI support."""
 
 from functools import lru_cache
+import hashlib
 from typing import Protocol
 
 import numpy as np
 from google import genai
 from google.genai import types
 
+from app.core.cache import cache_get_json, cache_set_json
 from app.core.config import get_settings
 
 
@@ -109,10 +111,25 @@ class GeminiEmbeddingClient:
         return all_vectors
 
     def embed_query(self, query: str) -> list[float]:
-        """Embed a user query using RETRIEVAL_QUERY task type."""
+        """Embed a user query using RETRIEVAL_QUERY task type with Redis/local TTL cache."""
+        settings = get_settings()
+        ttl = settings.EMBEDDING_CACHE_TTL_SECONDS
+        normalized = " ".join(query.strip().split())
+        cache_key = ""
+        if ttl > 0 and normalized:
+            digest = hashlib.sha256(
+                f"{self.model}:{self.dimensionality}:{normalized}".encode("utf-8")
+            ).hexdigest()[:32]
+            cache_key = f"nexora:emb:{digest}"
+            cached = cache_get_json(cache_key)
+            if isinstance(cached, list) and len(cached) == self.dimensionality:
+                return [float(x) for x in cached]
+
         vectors = self._embed_batch([query], task_type="RETRIEVAL_QUERY")
         if not vectors:
             raise EmbeddingServiceError("Query embedding returned empty response.")
+        if cache_key and ttl > 0:
+            cache_set_json(cache_key, vectors[0], ttl_seconds=ttl)
         return vectors[0]
 
 

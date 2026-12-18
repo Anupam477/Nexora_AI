@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.deps import get_current_user
 from app.api.v1.rag import _optional_embedder
 from app.core.database import get_db, get_session_factory
+from app.core.rate_limit import rate_limit_chat
 from app.models.user import User
 from app.rag.advanced import GeminiQueryRewriter, QueryRewriterProvider
 from app.rag.embeddings import EmbeddingConfigurationError, EmbeddingProvider
@@ -51,7 +52,11 @@ def _get_rewriter() -> QueryRewriterProvider:
     return GeminiQueryRewriter()
 
 
-@router.post("/ask", response_model=AskQuestionResponse)
+@router.post(
+    "/ask",
+    response_model=AskQuestionResponse,
+    dependencies=[Depends(rate_limit_chat)],
+)
 def ask_rag_question(
     payload: AskQuestionRequest,
     current_user: User = Depends(get_current_user),
@@ -73,7 +78,7 @@ def ask_rag_question(
     )
 
 
-@router.post("/ask/stream")
+@router.post("/ask/stream", dependencies=[Depends(rate_limit_chat)])
 def ask_rag_question_stream(
     payload: AskQuestionRequest,
     current_user: User = Depends(get_current_user),

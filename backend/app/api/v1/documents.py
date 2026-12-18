@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.core.database import get_db, get_session_factory
+from app.core.rate_limit import rate_limit_upload
 from app.models.user import User
 from app.schemas.document import (
     DocumentDetailResponse,
@@ -36,8 +37,8 @@ from app.services.document_service import (
     list_document_permissions,
     mark_document_for_reprocess,
     revoke_document_permission,
-    run_document_extraction,
 )
+from app.services.queue_service import enqueue_document_extraction
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -46,6 +47,7 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
     "/upload",
     response_model=DocumentResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_upload)],
 )
 async def upload_document(
     background_tasks: BackgroundTasks,
@@ -74,7 +76,7 @@ async def upload_document(
         content=content,
         custom_title=title,
     )
-    background_tasks.add_task(run_document_extraction, created.id, session_factory)
+    enqueue_document_extraction(created.id, background_tasks, session_factory)
     return created
 
 
@@ -118,7 +120,11 @@ def read_document_status(
     return get_document_status(db=db, current_user=current_user, document_id=document_id)
 
 
-@router.post("/{document_id}/reprocess", response_model=DocumentStatusResponse)
+@router.post(
+    "/{document_id}/reprocess",
+    response_model=DocumentStatusResponse,
+    dependencies=[Depends(rate_limit_upload)],
+)
 def reprocess_document(
     document_id: uuid.UUID,
     background_tasks: BackgroundTasks,
@@ -130,7 +136,7 @@ def reprocess_document(
     status_resp = mark_document_for_reprocess(
         db=db, current_user=current_user, document_id=document_id
     )
-    background_tasks.add_task(run_document_extraction, document_id, session_factory)
+    enqueue_document_extraction(document_id, background_tasks, session_factory)
     return status_resp
 
 

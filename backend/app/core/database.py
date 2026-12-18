@@ -17,10 +17,11 @@ _engine_kwargs: dict[str, object] = {"pool_pre_ping": True}
 if settings.DATABASE_URL.startswith("postgresql"):
     _engine_kwargs.update(
         {
-            "pool_size": 10,
-            "max_overflow": 20,
+            "pool_size": settings.DB_POOL_SIZE,
+            "max_overflow": settings.DB_MAX_OVERFLOW,
+            "pool_timeout": settings.DB_POOL_TIMEOUT,
             "pool_recycle": 1800,
-            "connect_args": {"connect_timeout": 2},
+            "connect_args": {"connect_timeout": 2, "prepare_threshold": None},
         }
     )
 

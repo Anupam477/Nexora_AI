@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.core.rate_limit import rate_limit_search, rate_limit_upload
 from app.models.user import User
 from app.rag.advanced import advanced_search
 from app.rag.embeddings import (
@@ -19,7 +20,6 @@ from app.rag.evaluator import (
     build_auto_evaluation_cases,
     evaluate_retrieval,
 )
-from app.rag.retriever import index_document_chunks
 from app.schemas.rag import (
     EvaluationCaseResult,
     EvaluationRequest,
@@ -30,6 +30,7 @@ from app.schemas.rag import (
     SearchResponse,
 )
 from app.services.document_service import _get_accessible_document
+from app.services.queue_service import enqueue_or_run_document_indexing
 
 router = APIRouter(prefix="/rag", tags=["RAG Pipeline"])
 
@@ -42,7 +43,11 @@ def _optional_embedder() -> EmbeddingProvider | None:
         return None
 
 
-@router.post("/documents/{document_id}/index", response_model=IndexDocumentResponse)
+@router.post(
+    "/documents/{document_id}/index",
+    response_model=IndexDocumentResponse,
+    dependencies=[Depends(rate_limit_upload)],
+)
 def index_document(
     document_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
@@ -59,7 +64,7 @@ def index_document(
             detail=f"Document text extraction is not complete yet (status: {doc.status}).",
         )
 
-    index_document_chunks(db=db, document_id=doc.id, embedder=embedder)
+    enqueue_or_run_document_indexing(db=db, doc=doc, embedder=embedder)
     db.refresh(doc)
     return IndexDocumentResponse(
         document_id=doc.id,
@@ -69,7 +74,11 @@ def index_document(
     )
 
 
-@router.post("/search", response_model=SearchResponse)
+@router.post(
+    "/search",
+    response_model=SearchResponse,
+    dependencies=[Depends(rate_limit_search)],
+)
 def search_knowledge_base(
     payload: SearchRequest,
     current_user: User = Depends(get_current_user),

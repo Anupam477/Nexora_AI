@@ -71,9 +71,13 @@ export function DocumentsView() {
     });
   const documents = data ?? [];
 
-  // Auto-poll while any document is in pending or processing state
+  // Auto-poll while any document is extracting or queued for background RAG indexing
   const hasActiveProcessing = documents.some(
-    (doc) => doc.status === "pending" || doc.status === "processing"
+    (doc) =>
+      doc.status === "pending" ||
+      doc.status === "processing" ||
+      doc.rag_status === "queued" ||
+      doc.rag_status === "indexing"
   );
 
   useEffect(() => {
@@ -258,7 +262,9 @@ export function DocumentsView() {
                             variant={
                               doc.rag_status === "indexed"
                                 ? "primary"
-                                : doc.rag_status === "needs_key"
+                                : doc.rag_status === "needs_key" ||
+                                    doc.rag_status === "queued" ||
+                                    doc.rag_status === "indexing"
                                   ? "warm"
                                   : doc.rag_status === "failed"
                                     ? "danger"
@@ -268,11 +274,14 @@ export function DocumentsView() {
                           >
                             {doc.rag_status === "indexed"
                               ? `Vectors: ${doc.indexed_chunks}`
-                              : doc.rag_status === "needs_key"
-                                ? "Needs API Key"
-                                : doc.rag_status === "failed"
-                                  ? "Vector Failed"
-                                  : "Not Indexed"}
+                              : doc.rag_status === "queued" ||
+                                  doc.rag_status === "indexing"
+                                ? "Indexing..."
+                                : doc.rag_status === "needs_key"
+                                  ? "Needs API Key"
+                                  : doc.rag_status === "failed"
+                                    ? "Vector Failed"
+                                    : "Not Indexed"}
                           </Badge>
                         </div>
 
@@ -319,12 +328,21 @@ export function DocumentsView() {
                           type="button"
                           variant="primary"
                           size="sm"
-                          isLoading={indexingDocId === doc.id}
+                          isLoading={
+                            indexingDocId === doc.id ||
+                            doc.rag_status === "queued" ||
+                            doc.rag_status === "indexing"
+                          }
                           onClick={() => void handleIndexVectors(doc.id)}
                           title="Generate Gemini embeddings in pgvector"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
-                          {doc.rag_status === "indexed" ? "Re-index" : "Index Vectors"}
+                          {doc.rag_status === "queued" ||
+                          doc.rag_status === "indexing"
+                            ? "Indexing..."
+                            : doc.rag_status === "indexed"
+                              ? "Re-index"
+                              : "Index Vectors"}
                         </Button>
                       ) : null}
 
