@@ -75,6 +75,7 @@ def ask_rag_question(
         embedder=embedder,
         generator=generator,
         rewriter=rewriter,
+        client_timezone=payload.client_timezone,
     )
 
 
@@ -106,6 +107,7 @@ def ask_rag_question_stream(
             embedder=embedder,
             generator=generator,
             rewriter=rewriter,
+            client_timezone=payload.client_timezone,
         ),
         media_type="text/event-stream",
         headers={

@@ -1,5 +1,6 @@
 """Business logic for RAG Q&A, citation mapping, and user-isolated chat history."""
 
+import inspect
 import json
 import re
 import time
@@ -51,6 +52,7 @@ _DOC_INTENT_KEYWORDS = frozenset(
         "documents",
         "file",
         "files",
+        "uploaded",
         "pdf",
         "docx",
         "xlsx",
@@ -63,10 +65,57 @@ _DOC_INTENT_KEYWORDS = frozenset(
         "summarize",
         "policy",
         "policies",
+        "handbook",
+        "clause",
+        "invoice",
         "section",
         "revenue",
         "budget",
+        "sales",
+        "target",
+        "targets",
+        "metric",
+        "metrics",
+        "figure",
+        "figures",
         "data",
+        "excerpt",
+        "chunk",
+        "citation",
+        "nexora",
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "quarter",
+        "annual",
+        "growth",
+    }
+)
+_GENERAL_CLOCK_AND_CHAT_KEYWORDS = frozenset(
+    {
+        "time",
+        "date",
+        "day",
+        "today",
+        "todays",
+        "year",
+        "month",
+        "clock",
+        "tarikh",
+        "din",
+        "baje",
+        "samay",
+        "waqt",
+        "weather",
+        "mausam",
+        "temperature",
+        "joke",
+        "poem",
+        "story",
+        "riddle",
+        "shayari",
+        "shairi",
     }
 )
 _CASUAL_PHRASES = frozenset(
@@ -184,7 +233,7 @@ _GREETING_STARTERS = (
 
 
 def _is_casual_chat_message(question: str) -> bool:
-    """Detect pure greetings and small-talk (including repeated-letter typos) without RAG."""
+    """Detect pure greetings, small-talk, and clock/date chats that never need RAG."""
     normalized = " ".join(_NON_ALNUM_RE.sub(" ", question.lower()).split())
     if not normalized:
         return False
@@ -192,11 +241,16 @@ def _is_casual_chat_message(question: str) -> bool:
     if normalized in _CASUAL_PHRASES or collapsed in _CASUAL_PHRASES:
         return True
     words = normalized.split()
-    if len(words) <= 5 and not (_DOC_INTENT_KEYWORDS & set(words)):
-        return any(
-            normalized.startswith(prefix) or collapsed.startswith(prefix)
-            for prefix in _GREETING_STARTERS
-        )
+    word_set = set(words)
+    if _DOC_INTENT_KEYWORDS & word_set:
+        return False
+    if len(words) <= 5 and any(
+        normalized.startswith(prefix) or collapsed.startswith(prefix)
+        for prefix in _GREETING_STARTERS
+    ):
+        return True
+    if len(words) <= 10 and (_GENERAL_CLOCK_AND_CHAT_KEYWORDS & word_set):
+        return True
     return False
 
 
@@ -233,17 +287,39 @@ def _has_indexed_documents(
     return doc_id is not None
 
 
+def _invoke_general_fn(
+    fn,
+    question: str,
+    chat_history: Sequence[tuple[str, str]],
+    client_timezone: str | None = None,
+):
+    """Invoke sync or streaming general-chat method, passing client_timezone when supported."""
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "client_timezone" in params:
+        return fn(question, chat_history=chat_history, client_timezone=client_timezone)
+    return fn(question, chat_history=chat_history)
+
+
 def _build_general_response(
     convo_id: uuid.UUID,
     question: str,
     chat_history: Sequence[tuple[str, str]],
     generator: AnswerGeneratorProvider,
     started: float,
+    client_timezone: str | None = None,
 ) -> tuple[Message, str, str]:
     """Generate a ChatGPT-style conversational answer without document citations."""
     general_fn = getattr(generator, "generate_general_answer", None)
     if callable(general_fn):
-        text = general_fn(question, chat_history=chat_history)
+        text = _invoke_general_fn(
+            general_fn,
+            question,
+            chat_history=chat_history,
+            client_timezone=client_timezone,
+        )
         model_name = generator.model_name
     else:
         text = OUT_OF_CONTEXT_REPLY
@@ -728,15 +804,26 @@ def _iter_general_deltas(
     generator: AnswerGeneratorProvider,
     question: str,
     chat_history: Sequence[tuple[str, str]],
+    client_timezone: str | None = None,
 ) -> Iterator[str]:
     """Stream general chat tokens when supported, or yield clean single fallback text."""
     stream_fn = getattr(generator, "stream_general_answer", None)
     if callable(stream_fn):
-        yield from stream_fn(question, chat_history=chat_history)
+        yield from _invoke_general_fn(
+            stream_fn,
+            question,
+            chat_history=chat_history,
+            client_timezone=client_timezone,
+        )
         return
     general_fn = getattr(generator, "generate_general_answer", None)
     if callable(general_fn):
-        yield general_fn(question, chat_history=chat_history)
+        yield _invoke_general_fn(
+            general_fn,
+            question,
+            chat_history=chat_history,
+            client_timezone=client_timezone,
+        )
         return
     yield OUT_OF_CONTEXT_REPLY
 
@@ -772,6 +859,7 @@ def ask_question(
     embedder: EmbeddingProvider | None,
     generator: AnswerGeneratorProvider | None,
     rewriter: QueryRewriterProvider | None = None,
+    client_timezone: str | None = None,
 ) -> AskQuestionResponse:
     """Run RAG retrieval + Gemini grounded answer generation and persist chat messages."""
     turn = _prepare_chat_turn(
@@ -794,6 +882,7 @@ def ask_question(
             chat_history=turn.chat_history,
             generator=generator,
             started=turn.started,
+            client_timezone=client_timezone,
         )
     else:
         raw_answer = generator.generate_answer(
@@ -811,6 +900,7 @@ def ask_question(
                 chat_history=turn.chat_history,
                 generator=generator,
                 started=turn.started,
+                client_timezone=client_timezone,
             )
         else:
             retrieval_mode = "hybrid"
@@ -847,6 +937,7 @@ def stream_question_events(
     embedder: EmbeddingProvider | None,
     generator: AnswerGeneratorProvider | None,
     rewriter: QueryRewriterProvider | None = None,
+    client_timezone: str | None = None,
 ) -> Iterator[str]:
     """Stream SSE deltas cleanly without holding any DB connection open during LLM generation."""
     if generator is None:
@@ -919,7 +1010,10 @@ def stream_question_events(
         if not chunks:
             parts: list[str] = []
             for delta in _iter_general_deltas(
-                generator, cleaned_question, chat_history
+                generator,
+                cleaned_question,
+                chat_history,
+                client_timezone=client_timezone,
             ):
                 parts.append(delta)
                 yield _sse_event({"type": "delta", "content": delta})
@@ -968,7 +1062,10 @@ def stream_question_events(
             if fell_back_to_general:
                 gen_parts: list[str] = []
                 for delta in _iter_general_deltas(
-                    generator, cleaned_question, chat_history
+                    generator,
+                    cleaned_question,
+                    chat_history,
+                    client_timezone=client_timezone,
                 ):
                     gen_parts.append(delta)
                     yield _sse_event({"type": "delta", "content": delta})
@@ -985,7 +1082,12 @@ def stream_question_events(
                 else:
                     gen_fn = getattr(generator, "generate_general_answer", None)
                     if callable(gen_fn):
-                        answer_text = gen_fn(cleaned_question, chat_history=chat_history)
+                        answer_text = _invoke_general_fn(
+                            gen_fn,
+                            cleaned_question,
+                            chat_history=chat_history,
+                            client_timezone=client_timezone,
+                        )
                     else:
                         answer_text = OUT_OF_CONTEXT_REPLY
                         model_name = "rag-guardrail"

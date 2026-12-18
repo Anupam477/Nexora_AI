@@ -1,7 +1,9 @@
 """RAG and general conversational answer generation using Google Gemini."""
 
 from collections.abc import Iterator, Sequence
+from datetime import datetime, timezone
 from typing import Protocol
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from google.genai import types
 
@@ -21,10 +23,40 @@ Follow these strict rules:
 4. If the provided excerpts do not contain the answer, clearly reply: "I could not find this information in your selected documents."
 5. Keep your answer concise, well-structured, and easy to read."""
 
-GENERAL_SYSTEM_INSTRUCTION = """You are LUNA, a friendly, concise, and intelligent AI assistant in Nexora AI.
-Handle greetings, everyday conversations, and general knowledge questions naturally like a modern AI chat assistant.
-Match the exact language the user writes in (always respond in English when the user writes in English), keeping answers natural, helpful, and concise.
-You do not have live web browsing or real-time feeds (like live weather or stock prices); if asked for real-time data, state that clearly rather than pretending you can fetch it, and never pretend to quote private user documents unless excerpts were provided."""
+GENERAL_SYSTEM_INSTRUCTION = """You are LUNA, a warm, intelligent, and natural AI assistant inside Nexora AI.
+Chat naturally like ChatGPT for greetings, casual conversation, general knowledge, coding, math, brainstorming, and everyday questions.
+Important conversational rules:
+1. Read Recent Conversation History carefully and continue the conversation naturally. NEVER restart with "Hello!" or "Hi there!" when conversation history already exists, and reply in context to short messages like "good", "fine", "ok", or "thanks".
+2. Always use the Current Local Date & Time provided below whenever the user asks for today's date, day of week, year, or current time.
+3. Match the exact language and tone the user writes in (reply in English if they write in English; conversational Hinglish if they use Hinglish), keeping answers clear, helpful, and concise.
+4. Only state you lack live internet access when asked for external real-time feeds (such as live weather forecasts, live sports scores, or live stock prices), and never pretend to quote private user documents unless excerpts were supplied."""
+
+
+def _resolve_local_datetime(client_timezone: str | None = None) -> datetime:
+    """Resolve current time in user's IANA timezone, falling back to server local clock."""
+    if client_timezone and client_timezone.strip():
+        try:
+            return datetime.now(timezone.utc).astimezone(
+                ZoneInfo(client_timezone.strip())
+            )
+        except (ZoneInfoNotFoundError, ValueError):
+            pass
+    return datetime.now().astimezone()
+
+
+def build_general_system_instruction(client_timezone: str | None = None) -> str:
+    """Build LUNA's conversational instruction enriched with current date, day, and time."""
+    now_local = _resolve_local_datetime(client_timezone)
+    tz_label = (
+        client_timezone.strip()
+        if client_timezone and client_timezone.strip()
+        else (now_local.tzname() or "Local")
+    )
+    formatted_now = now_local.strftime("%A, %B %d, %Y at %I:%M %p")
+    return (
+        f"{GENERAL_SYSTEM_INSTRUCTION}\n"
+        f"Current Local Date & Time ({tz_label}): {formatted_now}."
+    )
 
 
 class AnswerGenerationError(Exception):
@@ -247,11 +279,12 @@ class GeminiAnswerGenerator:
         self,
         question: str,
         chat_history: Sequence[tuple[str, str]] = (),
+        client_timezone: str | None = None,
     ) -> str:
         """Generate a helpful conversational answer for greetings and general queries."""
         return self._call_gemini(
             prompt=self._general_prompt(question, chat_history),
-            system_instruction=GENERAL_SYSTEM_INSTRUCTION,
+            system_instruction=build_general_system_instruction(client_timezone),
             temperature=0.6,
             max_output_tokens=512,
             thinking_level="MINIMAL",
@@ -261,11 +294,12 @@ class GeminiAnswerGenerator:
         self,
         question: str,
         chat_history: Sequence[tuple[str, str]] = (),
+        client_timezone: str | None = None,
     ) -> Iterator[str]:
         """Stream a conversational response for greetings and general queries."""
         return self._stream_gemini(
             prompt=self._general_prompt(question, chat_history),
-            system_instruction=GENERAL_SYSTEM_INSTRUCTION,
+            system_instruction=build_general_system_instruction(client_timezone),
             temperature=0.6,
             max_output_tokens=512,
             thinking_level="MINIMAL",

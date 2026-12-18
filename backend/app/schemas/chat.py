@@ -78,6 +78,7 @@ class AskQuestionRequest(BaseModel):
     question: str = Field(..., min_length=2, max_length=2000)
     conversation_id: uuid.UUID | None = None
     document_ids: list[uuid.UUID] | None = None
+    client_timezone: str | None = Field(default=None, max_length=64)
 
 
 class AskQuestionResponse(BaseModel):

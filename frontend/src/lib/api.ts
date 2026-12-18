@@ -294,16 +294,35 @@ export function indexDocumentVectors(
   );
 }
 
+function buildAskChatPayload(payload: {
+  question: string;
+  conversation_id?: string | null;
+  document_ids?: string[] | null;
+}) {
+  let clientTimezone: string | undefined;
+  try {
+    clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    clientTimezone = undefined;
+  }
+  return {
+    question: payload.question,
+    conversation_id: payload.conversation_id ?? undefined,
+    document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
+    client_timezone: clientTimezone,
+  };
+}
+
 export function askChatQuestion(payload: {
   question: string;
   conversation_id?: string | null;
   document_ids?: string[] | null;
 }): Promise<AskQuestionResponse> {
-  return mutateJson<AskQuestionResponse>("POST", "/api/v1/chat/ask", {
-    question: payload.question,
-    conversation_id: payload.conversation_id ?? undefined,
-    document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
-  });
+  return mutateJson<AskQuestionResponse>(
+    "POST",
+    "/api/v1/chat/ask",
+    buildAskChatPayload(payload)
+  );
 }
 
 export async function askChatQuestionStream(
@@ -323,11 +342,7 @@ export async function askChatQuestionStream(
     response = await fetchRaw("/api/v1/chat/ask/stream", {
       method: "POST",
       signal: handlers.signal,
-      body: JSON.stringify({
-        question: payload.question,
-        conversation_id: payload.conversation_id ?? undefined,
-        document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
-      }),
+      body: JSON.stringify(buildAskChatPayload(payload)),
     });
   } catch (err) {
     if (

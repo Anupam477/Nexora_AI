@@ -20,6 +20,7 @@ from app.core.database import Base, get_db, get_session_factory
 from app.main import app
 from app.rag.advanced import AdvancedRetrievedChunk, needs_query_rewrite
 from app.rag.embeddings import build_fast_thinking_config, l2_normalize
+from app.rag.generator import build_general_system_instruction
 from app.rag.retriever import RetrievedChunk
 from app.services.chat_service import (
     _extract_cited_answer_and_citations,
@@ -495,3 +496,25 @@ def test_chat_streaming_sse_general_and_grounded(chat_env) -> None:
     detail = client.get(f"/api/v1/chat/conversations/{convo_id}", headers=headers)
     assert detail.status_code == 200
     assert len(detail.json()["messages"]) == 4
+
+
+def test_clock_queries_and_live_system_time_instruction() -> None:
+    """Date/time casual questions skip RAG while doc-scoped date questions stay grounded."""
+    for prompt in (
+        "can you tell me today date",
+        "what time is it?",
+        "aaj tarikh kya hai",
+        "tell me a joke",
+    ):
+        assert _is_casual_chat_message(prompt) is True
+
+    for doc_prompt in (
+        "What is the date of Q4 revenue report?",
+        "Summarize annual policy targets",
+    ):
+        assert _is_casual_chat_message(doc_prompt) is False
+
+    ist_prompt = build_general_system_instruction("Asia/Kolkata")
+    assert "Current Local Date & Time (Asia/Kolkata):" in ist_prompt
+    fallback_prompt = build_general_system_instruction("Invalid/Timezone")
+    assert "Current Local Date & Time (" in fallback_prompt
