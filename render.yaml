@@ -4,6 +4,7 @@ services:
   - type: web
     name: nexora-ai-api
     runtime: docker
+    region: singapore
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
