@@ -1,6 +1,7 @@
 """RAG and general conversational answer generation using Google Gemini."""
 
-from typing import Protocol, Sequence
+from collections.abc import Iterator, Sequence
+from typing import Protocol
 
 from google.genai import types
 
@@ -107,6 +108,24 @@ class GeminiAnswerGenerator:
 
         self._client = get_genai_client(self.api_key)
 
+    def _build_generate_config(
+        self,
+        system_instruction: str,
+        temperature: float,
+        max_output_tokens: int,
+        thinking_level: str,
+    ) -> types.GenerateContentConfig:
+        """Build a low-latency Gemini generation config cleanly across sync and stream calls."""
+        config_kwargs: dict[str, object] = {
+            "system_instruction": system_instruction,
+            "temperature": temperature,
+            "max_output_tokens": max_output_tokens,
+        }
+        thinking_cfg = build_fast_thinking_config(self.model_name, level=thinking_level)
+        if thinking_cfg is not None:
+            config_kwargs["thinking_config"] = thinking_cfg
+        return types.GenerateContentConfig(**config_kwargs)
+
     def _call_gemini(
         self,
         prompt: str,
@@ -117,19 +136,16 @@ class GeminiAnswerGenerator:
     ) -> str:
         """Execute a single Gemini generation request and normalize non-empty text."""
         try:
-            config_kwargs: dict[str, object] = {
-                "system_instruction": system_instruction,
-                "temperature": temperature,
-                "max_output_tokens": max_output_tokens,
-            }
-            thinking_cfg = build_fast_thinking_config(self.model_name, level=thinking_level)
-            if thinking_cfg is not None:
-                config_kwargs["thinking_config"] = thinking_cfg
-
+            config = self._build_generate_config(
+                system_instruction=system_instruction,
+                temperature=temperature,
+                max_output_tokens=max_output_tokens,
+                thinking_level=thinking_level,
+            )
             response = self._client.models.generate_content(
                 model=self.model_name,
                 contents=prompt,
-                config=types.GenerateContentConfig(**config_kwargs),
+                config=config,
             )
             text = (response.text or "").strip()
             if not text:
@@ -141,6 +157,51 @@ class GeminiAnswerGenerator:
             raise AnswerGenerationError(
                 f"Failed to generate Gemini response: {exc}"
             ) from exc
+
+    def _stream_gemini(
+        self,
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
+        max_output_tokens: int = 768,
+        thinking_level: str = "MINIMAL",
+    ) -> Iterator[str]:
+        """Yield incremental text deltas from Gemini streaming generation."""
+        try:
+            config = self._build_generate_config(
+                system_instruction=system_instruction,
+                temperature=temperature,
+                max_output_tokens=max_output_tokens,
+                thinking_level=thinking_level,
+            )
+            emitted_any = False
+            for chunk in self._client.models.generate_content_stream(
+                model=self.model_name,
+                contents=prompt,
+                config=config,
+            ):
+                piece = getattr(chunk, "text", None) or ""
+                if not emitted_any:
+                    piece = piece.lstrip()
+                if piece:
+                    emitted_any = True
+                    yield piece
+            if not emitted_any:
+                raise AnswerGenerationError("Gemini returned an empty response.")
+        except AnswerGenerationError:
+            raise
+        except Exception as exc:
+            raise AnswerGenerationError(
+                f"Failed to stream Gemini response: {exc}"
+            ) from exc
+
+    @staticmethod
+    def _general_prompt(
+        question: str,
+        chat_history: Sequence[tuple[str, str]] = (),
+    ) -> str:
+        history_section = _format_history(chat_history)
+        return f"{history_section}User:\n{question}"
 
     def generate_answer(
         self,
@@ -162,16 +223,48 @@ class GeminiAnswerGenerator:
             thinking_level="MINIMAL",
         )
 
+    def stream_answer(
+        self,
+        question: str,
+        chunks: Sequence[RetrievedChunk],
+        chat_history: Sequence[tuple[str, str]] = (),
+    ) -> Iterator[str]:
+        """Stream a factual document-grounded response chunk by chunk."""
+        prompt = format_rag_context(
+            question=question,
+            chunks=chunks,
+            chat_history=chat_history,
+        )
+        return self._stream_gemini(
+            prompt=prompt,
+            system_instruction=SYSTEM_INSTRUCTION,
+            temperature=0.2,
+            max_output_tokens=768,
+            thinking_level="MINIMAL",
+        )
+
     def generate_general_answer(
         self,
         question: str,
         chat_history: Sequence[tuple[str, str]] = (),
     ) -> str:
         """Generate a helpful conversational answer for greetings and general queries."""
-        history_section = _format_history(chat_history)
-        prompt = f"{history_section}User:\n{question}"
         return self._call_gemini(
-            prompt=prompt,
+            prompt=self._general_prompt(question, chat_history),
+            system_instruction=GENERAL_SYSTEM_INSTRUCTION,
+            temperature=0.6,
+            max_output_tokens=512,
+            thinking_level="MINIMAL",
+        )
+
+    def stream_general_answer(
+        self,
+        question: str,
+        chat_history: Sequence[tuple[str, str]] = (),
+    ) -> Iterator[str]:
+        """Stream a conversational response for greetings and general queries."""
+        return self._stream_gemini(
+            prompt=self._general_prompt(question, chat_history),
             system_instruction=GENERAL_SYSTEM_INSTRUCTION,
             temperature=0.6,
             max_output_tokens=512,

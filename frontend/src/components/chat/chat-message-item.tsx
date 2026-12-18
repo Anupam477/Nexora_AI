@@ -38,6 +38,7 @@ interface ChatMessageItemProps {
   activeCitations: CitationItem[];
   selectedCitationLabel: string | null;
   onCitationClick: (msg: ChatMessage, label: string) => void;
+  isStreaming?: boolean;
 }
 
 /** Animated User Bubble or Editorial Grounded AI Response Card */
@@ -46,6 +47,7 @@ export function ChatMessageItem({
   activeCitations,
   selectedCitationLabel,
   onCitationClick,
+  isStreaming = false,
 }: ChatMessageItemProps) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === "user";
@@ -89,7 +91,7 @@ export function ChatMessageItem({
     >
       {/* Clean Login-Style Companion Orb Avatar */}
       <div className="shrink-0">
-        <AuthCompanionOrb size="sm" mood="idle" />
+        <AuthCompanionOrb size="sm" mood={isStreaming ? "typing" : "idle"} />
       </div>
 
       {/* Editorial Assistant Response Surface */}
@@ -99,59 +101,71 @@ export function ChatMessageItem({
             <span className="font-[family-name:var(--font-outfit)] text-xs font-bold tracking-wide text-[var(--foreground)] dark:text-white">
               LUNA
             </span>
-            <Badge
-              variant={
-                message.is_grounded
-                  ? "success"
-                  : message.model_name === "rag-guardrail"
-                    ? "warm"
-                    : "primary"
-              }
-              className="gap-1 px-2 py-0 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px]"
-            >
-              {message.is_grounded ? (
-                <>
-                  <CheckCircle2 className="h-2.5 w-2.5" />
-                  Document Grounded
-                </>
-              ) : message.model_name === "rag-guardrail" ? (
-                <>
-                  <ShieldAlert className="h-2.5 w-2.5" />
-                  Out of Context
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-2.5 w-2.5" />
-                  General AI
-                </>
-              )}
-            </Badge>
-            {message.latency_ms !== null ? (
+            {isStreaming ? (
+              <Badge
+                variant="primary"
+                className="gap-1.5 px-2 py-0 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px]"
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#2563eb] dark:bg-[#8db9f0]" />
+                Responding
+              </Badge>
+            ) : (
+              <Badge
+                variant={
+                  message.is_grounded
+                    ? "success"
+                    : message.model_name === "rag-guardrail"
+                      ? "warm"
+                      : "primary"
+                }
+                className="gap-1 px-2 py-0 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[9.5px]"
+              >
+                {message.is_grounded ? (
+                  <>
+                    <CheckCircle2 className="h-2.5 w-2.5" />
+                    Document Grounded
+                  </>
+                ) : message.model_name === "rag-guardrail" ? (
+                  <>
+                    <ShieldAlert className="h-2.5 w-2.5" />
+                    Out of Context
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-2.5 w-2.5" />
+                    General AI
+                  </>
+                )}
+              </Badge>
+            )}
+            {!isStreaming && message.latency_ms !== null ? (
               <span className="font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] text-[var(--muted-foreground)]">
                 {(message.latency_ms / 1000).toFixed(2)}s
               </span>
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={() => void handleCopy()}
-            title="Copy answer"
-            aria-label="Copy AI response"
-            className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2 py-1 text-[11px] font-medium text-[var(--muted-foreground)] transition-all hover:border-[var(--border)] hover:bg-[var(--surface)]/70 hover:text-[var(--foreground)] cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-500" />
-                <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3" />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
+          {!isStreaming ? (
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              title="Copy answer"
+              aria-label="Copy AI response"
+              className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2 py-1 text-[11px] font-medium text-[var(--muted-foreground)] transition-all hover:border-[var(--border)] hover:bg-[var(--surface)]/70 hover:text-[var(--foreground)] cursor-pointer sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3 w-3 text-emerald-500" />
+                  <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          ) : null}
         </div>
 
         <div className="rounded-3xl border border-[var(--border)]/75 bg-white/80 px-4 py-3.5 text-[var(--foreground)] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-white/90">
@@ -160,8 +174,14 @@ export function ChatMessageItem({
             validLabels={validLabels}
             onCitationClick={(label) => onCitationClick(message, label)}
           />
+          {isStreaming ? (
+            <span
+              aria-hidden="true"
+              className="mt-1 inline-block h-3.5 w-1.5 animate-pulse rounded-full bg-[#2563eb] align-middle dark:bg-[#8db9f0]"
+            />
+          ) : null}
 
-          {displayCitations.length > 0 ? (
+          {!isStreaming && displayCitations.length > 0 ? (
             <div className="mt-3.5 border-t border-[var(--border)]/60 pt-2.5 dark:border-white/[0.08]">
               <p className="mb-2 font-[family-name:var(--font-space)] font-semibold tracking-wide text-[10px] font-medium tracking-wider text-[var(--muted-foreground)] uppercase">
                 Verified Sources ({displayCitations.length})

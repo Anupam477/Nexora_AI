@@ -50,3 +50,18 @@ export interface AskQuestionResponse {
   user_message: ChatMessage;
   assistant_message: ChatMessage;
 }
+
+export interface ChatStreamMetaEvent {
+  type: "meta";
+  conversation_id: string;
+  conversation_title: string;
+  rewritten_query: string | null;
+  retrieval_mode: string;
+  user_message: ChatMessage;
+}
+
+export type ChatStreamEvent =
+  | ChatStreamMetaEvent
+  | { type: "delta"; content: string }
+  | { type: "done"; response: AskQuestionResponse }
+  | { type: "error"; detail: string };

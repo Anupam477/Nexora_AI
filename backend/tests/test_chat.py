@@ -1,5 +1,6 @@
 """Tests for Phase 8 AI Chat Q&A, citations, out-of-context guardrails, and history."""
 
+import json
 from io import BytesIO
 from pathlib import Path
 import uuid
@@ -73,6 +74,18 @@ class FakeAnswerGenerator:
         self.general_calls += 1
         self.last_history = list(chat_history)
         return f"Hello! Here is a helpful general response for: {question}"
+
+    def stream_answer(self, question: str, chunks, chat_history=()):
+        full = self.generate_answer(question, chunks, chat_history=chat_history)
+        mid = len(full) // 2
+        yield full[:mid]
+        yield full[mid:]
+
+    def stream_general_answer(self, question: str, chat_history=()):
+        full = self.generate_general_answer(question, chat_history=chat_history)
+        mid = len(full) // 2
+        yield full[:mid]
+        yield full[mid:]
 
 
 @pytest.fixture
@@ -399,3 +412,86 @@ def test_casual_typo_detection_and_rewrite_guard() -> None:
     assert needs_query_rewrite("heelo", history) is False
     assert needs_query_rewrite("today weather", history) is False
     assert needs_query_rewrite("What about EMEA?", history) is True
+
+
+def _parse_sse_events(body_text: str) -> list[dict]:
+    events: list[dict] = []
+    for block in body_text.strip().split("\n\n"):
+        lines = [line[5:].strip() for line in block.splitlines() if line.startswith("data:")]
+        if lines:
+            events.append(json.loads("\n".join(lines)))
+    return events
+
+
+def test_chat_streaming_sse_general_and_grounded(chat_env) -> None:
+    """Verify /ask/stream emits SSE meta, token deltas, final citations, and persists history."""
+    client, fake_gen, fake_embedder = chat_env
+    headers = _register_headers(client, "Stream User", "stream@nexora.ai")
+
+    # 1. Pre-stream validation rejects blank/too-short question cleanly with HTTP 400
+    bad = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": " a "},
+    )
+    assert bad.status_code == 400
+
+    missing_convo = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": "Valid question?", "conversation_id": str(uuid.uuid4())},
+    )
+    assert missing_convo.status_code == 404
+
+    # 2. General streaming chat emits meta + deltas + done with zero embedding calls
+    res_gen = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": "heelo"},
+    )
+    assert res_gen.status_code == 200
+    assert "text/event-stream" in res_gen.headers["content-type"]
+    events_gen = _parse_sse_events(res_gen.text)
+    assert [e["type"] for e in events_gen] == ["meta", "delta", "delta", "done"]
+    assert fake_embedder.query_calls == 0
+    done_gen = events_gen[-1]["response"]
+    assert done_gen["retrieval_mode"] == "general"
+    assert done_gen["assistant_message"]["is_grounded"] is False
+    convo_id = done_gen["conversation_id"]
+
+    # 3. Document-grounded RAG streaming emits cited final message & saves to conversation
+    up = client.post(
+        "/api/v1/documents/upload",
+        headers=headers,
+        files={
+            "file": (
+                "q4_stream.docx",
+                _make_docx("Q4 revenue reached 14.8M with 28% YoY growth."),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+    doc_id = up.json()["id"]
+    assert client.post(f"/api/v1/rag/documents/{doc_id}/index", headers=headers).status_code == 200
+
+    res_rag = client.post(
+        "/api/v1/chat/ask/stream",
+        headers=headers,
+        json={"question": "What was the Q4 revenue growth?", "conversation_id": convo_id},
+    )
+    assert res_rag.status_code == 200
+    events_rag = _parse_sse_events(res_rag.text)
+    assert events_rag[0]["type"] == "meta"
+    assert events_rag[-1]["type"] == "done"
+    deltas = "".join(e["content"] for e in events_rag if e["type"] == "delta")
+    assert "[S1]" in deltas
+    done_rag = events_rag[-1]["response"]
+    assert done_rag["retrieval_mode"] == "hybrid"
+    assert done_rag["assistant_message"]["is_grounded"] is True
+    assert done_rag["assistant_message"]["citations"][0]["filename"] == "q4_stream.docx"
+    assert fake_gen.rag_calls >= 1
+
+    # Verify streamed turns are persisted cleanly in DB history
+    detail = client.get(f"/api/v1/chat/conversations/{convo_id}", headers=headers)
+    assert detail.status_code == 200
+    assert len(detail.json()["messages"]) == 4

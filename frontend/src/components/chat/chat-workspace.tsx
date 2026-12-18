@@ -37,7 +37,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/state-views";
 import {
-  askChatQuestion,
+  askChatQuestionStream,
   deleteConversation,
   fetchConversationDetail,
   fetchConversations,
@@ -111,6 +111,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const tempSeqRef = useRef(0);
+  const streamAbortRef = useRef<AbortController | null>(null);
 
   const greeting = useSyncExternalStore(
     noopSubscribe,
@@ -142,6 +143,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   const [loadingInit, setLoadingInit] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -188,13 +190,19 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   }, [initialConversationId]);
 
   useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({
         top: scrollRef.current.scrollHeight,
-        behavior: "smooth",
+        behavior: streamingMsgId ? "auto" : "smooth",
       });
     }
-  }, [messages, sending]);
+  }, [messages, sending, streamingMsgId]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -204,6 +212,9 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   }, [question]);
 
   const handleOpenConversation = async (convoId: string) => {
+    streamAbortRef.current?.abort();
+    setStreamingMsgId(null);
+    setSending(false);
     setThreadsDrawerOpen(false);
     setDesktopInspectorOpen(false);
     setLoadingThread(true);
@@ -225,6 +236,9 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
   };
 
   const handleNewChat = () => {
+    streamAbortRef.current?.abort();
+    setStreamingMsgId(null);
+    setSending(false);
     setThreadsDrawerOpen(false);
     setDesktopInspectorOpen(false);
     setActiveConvoId(null);
@@ -240,15 +254,66 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
 
   const handleSendQuestion = async (overrideText?: string) => {
     const text = (overrideText ?? question).trim();
-    if (text.length < 2 || sending) return;
+    if (text.length < 2 || sending || streamingMsgId) return;
+
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
 
     tempSeqRef.current += 1;
-    const optimisticMsg = createOptimisticUserMessage(
-      tempSeqRef.current,
-      activeConvoId,
-      text
-    );
+    const seq = tempSeqRef.current;
+    const optimisticMsg = createOptimisticUserMessage(seq, activeConvoId, text);
     const tempUserId = optimisticMsg.id;
+    const tempAssistantId = `temp-assistant-${seq}`;
+
+    let currentUserId = tempUserId;
+    let activeStreamConvoId = activeConvoId ?? "pending";
+    let targetStreamText = "";
+    let revealedLen = 0;
+    let assistantMounted = false;
+    let pacerTimer: ReturnType<typeof setInterval> | null = null;
+
+    const ensureAssistantMounted = () => {
+      if (assistantMounted) return;
+      assistantMounted = true;
+      setStreamingMsgId(tempAssistantId);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: tempAssistantId,
+          conversation_id: activeStreamConvoId,
+          role: "assistant",
+          content: "",
+          citations: [],
+          is_grounded: false,
+          latency_ms: null,
+          model_name: null,
+          created_at: "",
+        },
+      ]);
+    };
+
+    const startPacer = () => {
+      if (pacerTimer) return;
+      pacerTimer = setInterval(() => {
+        if (revealedLen >= targetStreamText.length) {
+          if (pacerTimer) {
+            clearInterval(pacerTimer);
+            pacerTimer = null;
+          }
+          return;
+        }
+        const remaining = targetStreamText.length - revealedLen;
+        const step = Math.max(2, Math.ceil(remaining / 5));
+        revealedLen = Math.min(targetStreamText.length, revealedLen + step);
+        const visibleText = targetStreamText.slice(0, revealedLen);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === tempAssistantId ? { ...m, content: visibleText } : m
+          )
+        );
+      }, 16);
+    };
 
     setSending(true);
     setError(null);
@@ -257,16 +322,46 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
     if (!overrideText) setQuestion("");
 
     try {
-      const res = await askChatQuestion({
-        question: text,
-        conversation_id: activeConvoId,
-        document_ids: selectedDocIds,
-      });
+      const res = await askChatQuestionStream(
+        {
+          question: text,
+          conversation_id: activeConvoId,
+          document_ids: selectedDocIds,
+        },
+        {
+          signal: controller.signal,
+          onMeta: (meta) => {
+            activeStreamConvoId = meta.conversation_id;
+            setActiveConvoId(meta.conversation_id);
+            setLastRewrittenQuery(meta.rewritten_query);
+            currentUserId = meta.user_message.id;
+            setMessages((prev) =>
+              prev.map((m) => (m.id === tempUserId ? meta.user_message : m))
+            );
+          },
+          onDelta: (delta) => {
+            if (!delta) return;
+            ensureAssistantMounted();
+            targetStreamText += delta;
+            startPacer();
+          },
+        }
+      );
+
+      if (pacerTimer) {
+        clearInterval(pacerTimer);
+        pacerTimer = null;
+      }
 
       setActiveConvoId(res.conversation_id);
       setLastRewrittenQuery(res.rewritten_query);
       setMessages((prev) => [
-        ...prev.filter((m) => m.id !== tempUserId),
+        ...prev.filter(
+          (m) =>
+            m.id !== tempUserId &&
+            m.id !== currentUserId &&
+            m.id !== tempAssistantId
+        ),
         res.user_message,
         res.assistant_message,
       ]);
@@ -283,10 +378,27 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
       const updatedList = await fetchConversations();
       setConversations(updatedList);
     } catch (err) {
-      setMessages((prev) => prev.filter((m) => m.id !== tempUserId));
+      if (pacerTimer) {
+        clearInterval(pacerTimer);
+        pacerTimer = null;
+      }
+      if (controller.signal.aborted) return;
+      setMessages((prev) =>
+        prev.filter(
+          (m) => m.id !== tempUserId && m.id !== tempAssistantId
+        )
+      );
       setError(getErrorMessage(err, "Failed to generate answer."));
       if (!overrideText) setQuestion(text);
     } finally {
+      if (pacerTimer) {
+        clearInterval(pacerTimer);
+        pacerTimer = null;
+      }
+      if (streamAbortRef.current === controller) {
+        streamAbortRef.current = null;
+      }
+      setStreamingMsgId(null);
       setSending(false);
     }
   };
@@ -617,9 +729,10 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                       activeCitations={activeCitations}
                       selectedCitationLabel={selectedCitationLabel}
                       onCitationClick={handleCitationClick}
+                      isStreaming={msg.id === streamingMsgId}
                     />
                   ))}
-                  {sending ? (
+                  {sending && !streamingMsgId ? (
                     <ChatThinkingIndicator
                       key="chat-thinking"
                       hasDocs={indexedDocs.length > 0}
@@ -715,7 +828,7 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                   type="submit"
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.96 }}
-                  disabled={sending || question.trim().length < 2}
+                  disabled={sending || Boolean(streamingMsgId) || question.trim().length < 2}
                   aria-label="Send question"
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-full px-4 font-[family-name:var(--font-outfit)] text-xs font-semibold transition-all cursor-pointer",
@@ -723,7 +836,13 @@ export function ChatWorkspace({ initialConversationId }: ChatWorkspaceProps) {
                     "disabled:cursor-not-allowed disabled:opacity-45"
                   )}
                 >
-                  <span>{sending ? "Luna thinking..." : "Ask"}</span>
+                  <span>
+                    {streamingMsgId
+                      ? "Luna writing..."
+                      : sending
+                        ? "Luna thinking..."
+                        : "Ask"}
+                  </span>
                   <ArrowUp className="h-3.5 w-3.5" />
                 </motion.button>
               </div>

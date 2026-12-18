@@ -3,11 +3,12 @@
 import uuid
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
+from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_current_user
 from app.api.v1.rag import _optional_embedder
-from app.core.database import get_db
+from app.core.database import get_db, get_session_factory
 from app.models.user import User
 from app.rag.advanced import GeminiQueryRewriter, QueryRewriterProvider
 from app.rag.embeddings import EmbeddingConfigurationError, EmbeddingProvider
@@ -29,7 +30,9 @@ from app.services.chat_service import (
     delete_conversation,
     get_conversation_detail,
     list_conversations,
+    stream_question_events,
     update_conversation,
+    validate_ask_request,
 )
 
 router = APIRouter(prefix="/chat", tags=["AI Chat"])
@@ -67,6 +70,43 @@ def ask_rag_question(
         embedder=embedder,
         generator=generator,
         rewriter=rewriter,
+    )
+
+
+@router.post("/ask/stream")
+def ask_rag_question_stream(
+    payload: AskQuestionRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    session_factory: sessionmaker[Session] = Depends(get_session_factory),
+    embedder: EmbeddingProvider | None = Depends(_optional_embedder),
+    generator: AnswerGeneratorProvider | None = Depends(_optional_generator),
+    rewriter: QueryRewriterProvider = Depends(_get_rewriter),
+) -> StreamingResponse:
+    """Stream LUNA AI Chat tokens via Server-Sent Events and persist final citations."""
+    validate_ask_request(
+        db=db,
+        current_user=current_user,
+        question=payload.question,
+        conversation_id=payload.conversation_id,
+        generator=generator,
+    )
+    return StreamingResponse(
+        stream_question_events(
+            session_factory=session_factory,
+            user_id=current_user.id,
+            question=payload.question,
+            conversation_id=payload.conversation_id,
+            document_ids=payload.document_ids,
+            embedder=embedder,
+            generator=generator,
+            rewriter=rewriter,
+        ),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 

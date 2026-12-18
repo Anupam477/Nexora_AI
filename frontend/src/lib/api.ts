@@ -16,6 +16,8 @@ import type {
 } from "@/types/auth";
 import type {
   AskQuestionResponse,
+  ChatStreamEvent,
+  ChatStreamMetaEvent,
   ConversationDetail,
   ConversationSummary,
 } from "@/types/chat";
@@ -97,10 +99,10 @@ async function parseErrorDetail(response: Response): Promise<string> {
   return `Request failed with HTTP ${response.status}`;
 }
 
-async function apiRequest<T>(
+async function fetchRaw(
   path: string,
   options: RequestInit = {}
-): Promise<T> {
+): Promise<Response> {
   const headers = new Headers(options.headers);
   if (
     options.body &&
@@ -121,7 +123,14 @@ async function apiRequest<T>(
     const message = await parseErrorDetail(response);
     throw new ApiError(message, response.status);
   }
+  return response;
+}
 
+async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const response = await fetchRaw(path, options);
   return (await response.json()) as T;
 }
 
@@ -295,6 +304,78 @@ export function askChatQuestion(payload: {
     conversation_id: payload.conversation_id ?? undefined,
     document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
   });
+}
+
+export async function askChatQuestionStream(
+  payload: {
+    question: string;
+    conversation_id?: string | null;
+    document_ids?: string[] | null;
+  },
+  handlers: {
+    signal?: AbortSignal;
+    onMeta?: (meta: ChatStreamMetaEvent) => void;
+    onDelta?: (delta: string) => void;
+  } = {}
+): Promise<AskQuestionResponse> {
+  const response = await fetchRaw("/api/v1/chat/ask/stream", {
+    method: "POST",
+    signal: handlers.signal,
+    body: JSON.stringify({
+      question: payload.question,
+      conversation_id: payload.conversation_id ?? undefined,
+      document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
+    }),
+  });
+
+  if (!response.body) {
+    throw new ApiError("Streaming response body was unavailable.", response.status);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let finalResponse: AskQuestionResponse | null = null;
+
+  const processEventBlock = (rawBlock: string) => {
+    const dataLines = rawBlock
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart());
+    if (dataLines.length === 0) return;
+
+    const event = JSON.parse(dataLines.join("\n")) as ChatStreamEvent;
+    if (event.type === "meta") {
+      handlers.onMeta?.(event);
+    } else if (event.type === "delta") {
+      handlers.onDelta?.(event.content);
+    } else if (event.type === "done") {
+      finalResponse = event.response;
+    } else if (event.type === "error") {
+      throw new ApiError(event.detail || "Failed to generate answer.", 500);
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      buffer += decoder.decode(value, { stream: !done });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() ?? "";
+      for (const block of blocks) {
+        if (block.trim()) processEventBlock(block);
+      }
+    }
+    if (done) {
+      if (buffer.trim()) processEventBlock(buffer);
+      break;
+    }
+  }
+
+  if (!finalResponse) {
+    throw new ApiError("Stream completed without a final response.", 500);
+  }
+  return finalResponse;
 }
 
 export function fetchConversations(): Promise<ConversationSummary[]> {

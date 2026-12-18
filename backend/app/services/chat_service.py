@@ -1,15 +1,17 @@
 """Business logic for RAG Q&A, citation mapping, and user-isolated chat history."""
 
+import json
 import re
 import time
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 from app.core.config import get_settings
 from app.core.permissions import indexed_document_filters
@@ -535,7 +537,45 @@ def delete_conversation(
     db.commit()
 
 
-def ask_question(
+_OUT_OF_CONTEXT_PREFIX_LEN = 60
+
+
+@dataclass
+class _PreparedChatTurn:
+    convo: Conversation
+    user_msg: Message
+    cleaned_question: str
+    chat_history: list[tuple[str, str]]
+    chunks: Sequence[RetrievedChunk]
+    rewritten_display: str | None
+    started: float
+
+
+def validate_ask_request(
+    db: Session,
+    current_user: User,
+    question: str,
+    conversation_id: uuid.UUID | None,
+    generator: AnswerGeneratorProvider | None,
+) -> str:
+    """Validate incoming chat request synchronously before any SSE stream begins."""
+    cleaned_question = question.strip()
+    if len(cleaned_question) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Question must be at least 2 characters long.",
+        )
+    if generator is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="GEMINI_API_KEY is missing. Set your API key in backend/.env to generate AI answers.",
+        )
+    if conversation_id is not None:
+        _get_owned_conversation(db, conversation_id, current_user)
+    return cleaned_question
+
+
+def _prepare_chat_turn(
     db: Session,
     current_user: User,
     question: str,
@@ -544,15 +584,16 @@ def ask_question(
     embedder: EmbeddingProvider | None,
     generator: AnswerGeneratorProvider | None,
     rewriter: QueryRewriterProvider | None = None,
-) -> AskQuestionResponse:
-    """Run RAG retrieval + Gemini grounded answer generation and persist chat messages."""
+) -> _PreparedChatTurn:
+    """Persist the user turn and resolve retrieval context cleanly for sync and streaming flows."""
     settings = get_settings()
-    cleaned_question = question.strip()
-    if len(cleaned_question) < 2:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Question must be at least 2 characters long.",
-        )
+    cleaned_question = validate_ask_request(
+        db=db,
+        current_user=current_user,
+        question=question,
+        conversation_id=conversation_id,
+        generator=generator,
+    )
 
     if conversation_id is not None:
         convo = _get_owned_conversation(db, conversation_id, current_user)
@@ -575,7 +616,6 @@ def ask_question(
         db.add(convo)
         db.flush()
 
-    # Load prior turns for conversational continuity before saving current user turn
     prior_messages = db.execute(
         select(Message)
         .where(Message.conversation_id == convo.id)
@@ -597,14 +637,7 @@ def ask_question(
     db.flush()
 
     started = time.perf_counter()
-    if generator is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="GEMINI_API_KEY is missing. Set your API key in backend/.env to generate AI answers.",
-        )
-
     rewritten_display: str | None = None
-    retrieval_mode = "general"
     skip_rag = _is_casual_chat_message(cleaned_question) or not _has_indexed_documents(
         db=db,
         current_user=current_user,
@@ -635,36 +668,146 @@ def ask_question(
         if not _has_relevant_chunks(chunks, cleaned_question):
             chunks = []
 
-    if not chunks:
+    return _PreparedChatTurn(
+        convo=convo,
+        user_msg=user_msg,
+        cleaned_question=cleaned_question,
+        chat_history=chat_history,
+        chunks=chunks,
+        rewritten_display=rewritten_display,
+        started=started,
+    )
+
+
+def _commit_assistant_response(
+    db: Session,
+    current_user: User,
+    turn: _PreparedChatTurn,
+    assistant_msg: Message,
+    action_name: str,
+    action_desc: str,
+    retrieval_mode: str,
+) -> AskQuestionResponse:
+    """Persist assistant turn, update timestamps, log activity, and return response DTO."""
+    db.add(assistant_msg)
+    turn.convo.updated_at = datetime.now(timezone.utc)
+    log_activity(
+        db=db,
+        user_id=current_user.id,
+        action=action_name,
+        description=action_desc,
+        resource_type="chat",
+        resource_id=str(turn.convo.id),
+        commit=False,
+    )
+    db.commit()
+    db.refresh(turn.convo)
+    db.refresh(turn.user_msg)
+    db.refresh(assistant_msg)
+
+    return AskQuestionResponse(
+        conversation_id=turn.convo.id,
+        conversation_title=turn.convo.title,
+        rewritten_query=turn.rewritten_display,
+        retrieval_mode=retrieval_mode,
+        user_message=_message_to_response(turn.user_msg),
+        assistant_message=_message_to_response(assistant_msg),
+    )
+
+
+def _iter_general_deltas(
+    generator: AnswerGeneratorProvider,
+    question: str,
+    chat_history: Sequence[tuple[str, str]],
+) -> Iterator[str]:
+    """Stream general chat tokens when supported, or yield clean single fallback text."""
+    stream_fn = getattr(generator, "stream_general_answer", None)
+    if callable(stream_fn):
+        yield from stream_fn(question, chat_history=chat_history)
+        return
+    general_fn = getattr(generator, "generate_general_answer", None)
+    if callable(general_fn):
+        yield general_fn(question, chat_history=chat_history)
+        return
+    yield OUT_OF_CONTEXT_REPLY
+
+
+def _iter_rag_deltas(
+    generator: AnswerGeneratorProvider,
+    question: str,
+    chunks: Sequence[RetrievedChunk],
+    chat_history: Sequence[tuple[str, str]],
+) -> Iterator[str]:
+    """Stream document-grounded tokens when supported, or yield single generated answer."""
+    stream_fn = getattr(generator, "stream_answer", None)
+    if callable(stream_fn):
+        yield from stream_fn(question, chunks=chunks, chat_history=chat_history)
+        return
+    yield generator.generate_answer(
+        question=question,
+        chunks=chunks,
+        chat_history=chat_history,
+    )
+
+
+def _sse_event(payload: dict) -> str:
+    return f"data: {json.dumps(payload)}\n\n"
+
+
+def ask_question(
+    db: Session,
+    current_user: User,
+    question: str,
+    conversation_id: uuid.UUID | None,
+    document_ids: list[uuid.UUID] | None,
+    embedder: EmbeddingProvider | None,
+    generator: AnswerGeneratorProvider | None,
+    rewriter: QueryRewriterProvider | None = None,
+) -> AskQuestionResponse:
+    """Run RAG retrieval + Gemini grounded answer generation and persist chat messages."""
+    turn = _prepare_chat_turn(
+        db=db,
+        current_user=current_user,
+        question=question,
+        conversation_id=conversation_id,
+        document_ids=document_ids,
+        embedder=embedder,
+        generator=generator,
+        rewriter=rewriter,
+    )
+    assert generator is not None
+
+    retrieval_mode = "general"
+    if not turn.chunks:
         assistant_msg, action_name, action_desc = _build_general_response(
-            convo_id=convo.id,
-            question=cleaned_question,
-            chat_history=chat_history,
+            convo_id=turn.convo.id,
+            question=turn.cleaned_question,
+            chat_history=turn.chat_history,
             generator=generator,
-            started=started,
+            started=turn.started,
         )
     else:
         raw_answer = generator.generate_answer(
-            question=cleaned_question,
-            chunks=chunks,
-            chat_history=chat_history,
+            question=turn.cleaned_question,
+            chunks=turn.chunks,
+            chat_history=turn.chat_history,
         )
         answer_text, cited_items, is_grounded = _extract_cited_answer_and_citations(
-            raw_answer, chunks
+            raw_answer, turn.chunks
         )
         if not is_grounded:
             assistant_msg, action_name, action_desc = _build_general_response(
-                convo_id=convo.id,
-                question=cleaned_question,
-                chat_history=chat_history,
+                convo_id=turn.convo.id,
+                question=turn.cleaned_question,
+                chat_history=turn.chat_history,
                 generator=generator,
-                started=started,
+                started=turn.started,
             )
         else:
             retrieval_mode = "hybrid"
-            elapsed_ms = int((time.perf_counter() - started) * 1000)
+            elapsed_ms = int((time.perf_counter() - turn.started) * 1000)
             assistant_msg = Message(
-                conversation_id=convo.id,
+                conversation_id=turn.convo.id,
                 role="assistant",
                 content=answer_text,
                 citations_json=cited_items,
@@ -675,27 +818,197 @@ def ask_question(
             action_name = "chat_asked"
             action_desc = f"Asked AI Chat ({len(cited_items)} cited source(s))."
 
-    db.add(assistant_msg)
-    convo.updated_at = datetime.now(timezone.utc)
-    log_activity(
+    return _commit_assistant_response(
         db=db,
-        user_id=current_user.id,
-        action=action_name,
-        description=action_desc,
-        resource_type="chat",
-        resource_id=str(convo.id),
-        commit=False,
-    )
-    db.commit()
-    db.refresh(convo)
-    db.refresh(user_msg)
-    db.refresh(assistant_msg)
-
-    return AskQuestionResponse(
-        conversation_id=convo.id,
-        conversation_title=convo.title,
-        rewritten_query=rewritten_display,
+        current_user=current_user,
+        turn=turn,
+        assistant_msg=assistant_msg,
+        action_name=action_name,
+        action_desc=action_desc,
         retrieval_mode=retrieval_mode,
-        user_message=_message_to_response(user_msg),
-        assistant_message=_message_to_response(assistant_msg),
     )
+
+
+def stream_question_events(
+    session_factory: sessionmaker[Session],
+    user_id: uuid.UUID,
+    question: str,
+    conversation_id: uuid.UUID | None,
+    document_ids: list[uuid.UUID] | None,
+    embedder: EmbeddingProvider | None,
+    generator: AnswerGeneratorProvider | None,
+    rewriter: QueryRewriterProvider | None = None,
+) -> Iterator[str]:
+    """Stream Server-Sent Events with live text deltas, final citations, and persisted history."""
+    db = session_factory()
+    try:
+        current_user = db.get(User, user_id)
+        if current_user is None or generator is None:
+            yield _sse_event(
+                {"type": "error", "detail": "Chat streaming is unavailable right now."}
+            )
+            return
+
+        turn = _prepare_chat_turn(
+            db=db,
+            current_user=current_user,
+            question=question,
+            conversation_id=conversation_id,
+            document_ids=document_ids,
+            embedder=embedder,
+            generator=generator,
+            rewriter=rewriter,
+        )
+
+        yield _sse_event(
+            {
+                "type": "meta",
+                "conversation_id": str(turn.convo.id),
+                "conversation_title": turn.convo.title,
+                "rewritten_query": turn.rewritten_display,
+                "retrieval_mode": "hybrid" if turn.chunks else "general",
+                "user_message": _message_to_response(turn.user_msg).model_dump(
+                    mode="json"
+                ),
+            }
+        )
+
+        retrieval_mode = "general"
+        if not turn.chunks:
+            parts: list[str] = []
+            for delta in _iter_general_deltas(
+                generator, turn.cleaned_question, turn.chat_history
+            ):
+                parts.append(delta)
+                yield _sse_event({"type": "delta", "content": delta})
+
+            full_text = "".join(parts).strip()
+            elapsed_ms = int((time.perf_counter() - turn.started) * 1000)
+            model_name = (
+                generator.model_name
+                if callable(getattr(generator, "generate_general_answer", None))
+                or callable(getattr(generator, "stream_general_answer", None))
+                else "rag-guardrail"
+            )
+            assistant_msg = Message(
+                conversation_id=turn.convo.id,
+                role="assistant",
+                content=full_text,
+                citations_json=[],
+                is_grounded=False,
+                latency_ms=elapsed_ms,
+                model_name=model_name,
+            )
+            action_name = "chat_general"
+            action_desc = "Chatted with Luna AI (general conversation)."
+        else:
+            rag_parts: list[str] = []
+            prefix_flushed = False
+            prefix_buf = ""
+            fell_back_to_general = False
+
+            for delta in _iter_rag_deltas(
+                generator, turn.cleaned_question, turn.chunks, turn.chat_history
+            ):
+                if prefix_flushed:
+                    rag_parts.append(delta)
+                    yield _sse_event({"type": "delta", "content": delta})
+                    continue
+
+                prefix_buf += delta
+                lowered = prefix_buf.lower()
+                if any(phrase in lowered for phrase in _OUT_OF_CONTEXT_PHRASES):
+                    fell_back_to_general = True
+                    break
+
+                if len(prefix_buf) >= _OUT_OF_CONTEXT_PREFIX_LEN:
+                    prefix_flushed = True
+                    rag_parts.append(prefix_buf)
+                    yield _sse_event({"type": "delta", "content": prefix_buf})
+                    prefix_buf = ""
+
+            if not fell_back_to_general and prefix_buf and not prefix_flushed:
+                if any(
+                    phrase in prefix_buf.lower() for phrase in _OUT_OF_CONTEXT_PHRASES
+                ):
+                    fell_back_to_general = True
+                else:
+                    rag_parts.append(prefix_buf)
+                    yield _sse_event({"type": "delta", "content": prefix_buf})
+
+            if fell_back_to_general:
+                gen_parts: list[str] = []
+                for delta in _iter_general_deltas(
+                    generator, turn.cleaned_question, turn.chat_history
+                ):
+                    gen_parts.append(delta)
+                    yield _sse_event({"type": "delta", "content": delta})
+                full_text = "".join(gen_parts).strip()
+                elapsed_ms = int((time.perf_counter() - turn.started) * 1000)
+                assistant_msg = Message(
+                    conversation_id=turn.convo.id,
+                    role="assistant",
+                    content=full_text,
+                    citations_json=[],
+                    is_grounded=False,
+                    latency_ms=elapsed_ms,
+                    model_name=generator.model_name,
+                )
+                action_name = "chat_general"
+                action_desc = "Chatted with Luna AI (general conversation)."
+            else:
+                raw_answer = "".join(rag_parts).strip()
+                answer_text, cited_items, is_grounded = (
+                    _extract_cited_answer_and_citations(raw_answer, turn.chunks)
+                )
+                if not is_grounded:
+                    # Handle late out-of-context refusal gracefully
+                    assistant_msg, action_name, action_desc = _build_general_response(
+                        convo_id=turn.convo.id,
+                        question=turn.cleaned_question,
+                        chat_history=turn.chat_history,
+                        generator=generator,
+                        started=turn.started,
+                    )
+                else:
+                    retrieval_mode = "hybrid"
+                    elapsed_ms = int((time.perf_counter() - turn.started) * 1000)
+                    assistant_msg = Message(
+                        conversation_id=turn.convo.id,
+                        role="assistant",
+                        content=answer_text,
+                        citations_json=cited_items,
+                        is_grounded=True,
+                        latency_ms=elapsed_ms,
+                        model_name=generator.model_name,
+                    )
+                    action_name = "chat_asked"
+                    action_desc = (
+                        f"Asked AI Chat ({len(cited_items)} cited source(s))."
+                    )
+
+        response_dto = _commit_assistant_response(
+            db=db,
+            current_user=current_user,
+            turn=turn,
+            assistant_msg=assistant_msg,
+            action_name=action_name,
+            action_desc=action_desc,
+            retrieval_mode=retrieval_mode,
+        )
+        yield _sse_event(
+            {"type": "done", "response": response_dto.model_dump(mode="json")}
+        )
+    except GeneratorExit:
+        db.rollback()
+        return
+    except HTTPException as exc:
+        db.rollback()
+        yield _sse_event({"type": "error", "detail": str(exc.detail)})
+    except Exception as exc:
+        db.rollback()
+        yield _sse_event(
+            {"type": "error", "detail": str(exc) or "Failed to generate answer."}
+        )
+    finally:
+        db.close()
