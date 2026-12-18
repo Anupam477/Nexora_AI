@@ -318,15 +318,39 @@ export async function askChatQuestionStream(
     onDelta?: (delta: string) => void;
   } = {}
 ): Promise<AskQuestionResponse> {
-  const response = await fetchRaw("/api/v1/chat/ask/stream", {
-    method: "POST",
-    signal: handlers.signal,
-    body: JSON.stringify({
-      question: payload.question,
-      conversation_id: payload.conversation_id ?? undefined,
-      document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetchRaw("/api/v1/chat/ask/stream", {
+      method: "POST",
+      signal: handlers.signal,
+      body: JSON.stringify({
+        question: payload.question,
+        conversation_id: payload.conversation_id ?? undefined,
+        document_ids: payload.document_ids?.length ? payload.document_ids : undefined,
+      }),
+    });
+  } catch (err) {
+    if (
+      err instanceof ApiError &&
+      err.status === 404 &&
+      err.message.trim().toLowerCase() === "not found"
+    ) {
+      const fallback = await askChatQuestion(payload);
+      handlers.onMeta?.({
+        type: "meta",
+        conversation_id: fallback.conversation_id,
+        conversation_title: fallback.conversation_title,
+        rewritten_query: fallback.rewritten_query,
+        retrieval_mode: fallback.retrieval_mode,
+        user_message: fallback.user_message,
+      });
+      if (fallback.assistant_message.content) {
+        handlers.onDelta?.(fallback.assistant_message.content);
+      }
+      return fallback;
+    }
+    throw err;
+  }
 
   if (!response.body) {
     throw new ApiError("Streaming response body was unavailable.", response.status);

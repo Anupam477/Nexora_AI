@@ -404,7 +404,7 @@ def test_weak_noise_filtering_and_thinking_config() -> None:
 
 def test_casual_typo_detection_and_rewrite_guard() -> None:
     """Repeated-letter greeting typos skip RAG and standalone words do not falsely rewrite."""
-    for greeting in ("heelo", "helloooo", "heelo bro", "hiiii", "hmmm", "okkk"):
+    for greeting in ("heelo", "helloooo", "heelo bro", "hiiii", "hmmm", "okkk", "good", "fine"):
         assert _is_casual_chat_message(greeting) is True
     assert _is_casual_chat_message("summarize Q4 PDF") is False
 
