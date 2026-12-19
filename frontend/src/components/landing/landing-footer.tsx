@@ -137,7 +137,7 @@ export function LandingFooter() {
               </li>
               <li>
                 <a href="#tiers" className="hover:text-[var(--foreground)] dark:hover:text-white">
-                  Editions
+                  Use Cases
                 </a>
               </li>
             </ul>

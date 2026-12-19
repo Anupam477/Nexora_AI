@@ -15,7 +15,7 @@ const LANDING_LINKS = [
   { label: "Workbench", href: "#live-preview" },
   { label: "Architecture", href: "#how-it-works" },
   { label: "Capabilities", href: "#features" },
-  { label: "Editions", href: "#tiers" },
+  { label: "Use Cases", href: "#tiers" },
 ];
 
 const COMPACT_WIDTH = 268;
