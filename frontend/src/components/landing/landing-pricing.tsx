@@ -104,11 +104,11 @@ function FanCard({
   const startScale = index === 1 ? 0.93 : 0.88;
   const startOpacity = index === 1 ? 0.45 : 0.15;
 
-  const x = useTransform(progress, [0, 1], [startX, "0%"]);
-  const y = useTransform(progress, [0, 1], [startY, 0]);
-  const rotate = useTransform(progress, [0, 1], [startRotate, 0]);
-  const scale = useTransform(progress, [0, 1], [startScale, 1]);
-  const opacity = useTransform(progress, [0, 1], [startOpacity, 1]);
+  const x = useTransform(progress, [0, 0.36, 0.64, 1], [startX, "0%", "0%", startX]);
+  const y = useTransform(progress, [0, 0.36, 0.64, 1], [startY, 0, 0, startY]);
+  const rotate = useTransform(progress, [0, 0.36, 0.64, 1], [startRotate, 0, 0, -startRotate]);
+  const scale = useTransform(progress, [0, 0.36, 0.64, 1], [startScale, 1, 1, startScale]);
+  const opacity = useTransform(progress, [0, 0.32, 0.68, 1], [startOpacity, 1, 1, startOpacity]);
 
   return (
     <motion.div
@@ -228,12 +228,12 @@ export function LandingPricing() {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start 92%", "center 48%"],
+    offset: ["start 96%", "end 6%"],
   });
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 65,
+    stiffness: 52,
     damping: 24,
-    mass: 0.9,
+    mass: 0.95,
   });
 
   return (
