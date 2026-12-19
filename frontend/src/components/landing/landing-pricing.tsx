@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Briefcase, Check, GraduationCap, ShieldCheck, Sparkles } from "lucide-react";
 
 import {
@@ -63,12 +65,44 @@ const USE_CASES = [
   },
 ];
 
-/** Clean Studio Use Cases section tailored to Nexora AI */
+const FAN_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+function getFanInitial(index: number, isDesktop: boolean) {
+  if (!isDesktop) {
+    return {
+      opacity: 0,
+      y: 28,
+      x: 0,
+      rotate: index === 0 ? -2.5 : index === 2 ? 2.5 : 0,
+      scale: 0.96,
+    };
+  }
+  if (index === 0) {
+    return { opacity: 0, x: "68%", y: 30, rotate: -10, scale: 0.9 };
+  }
+  if (index === 2) {
+    return { opacity: 0, x: "-68%", y: 30, rotate: 10, scale: 0.9 };
+  }
+  return { opacity: 0, x: 0, y: 20, rotate: 0, scale: 0.94 };
+}
+
+/** Clean Studio Use Cases section with a smooth Fan Reveal animation */
 export function LandingPricing() {
+  const prefersReducedMotion = useReducedMotion();
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   return (
     <section
       id="tiers"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+      className="mx-auto max-w-6xl scroll-mt-24 overflow-x-clip px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
     >
       <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
         <StudioEyebrow icon={Sparkles} label="Use Cases" />
@@ -82,18 +116,40 @@ export function LandingPricing() {
       </div>
 
       <div className="mt-12 grid gap-4 lg:grid-cols-3">
-        {USE_CASES.map((item) => {
+        {USE_CASES.map((item, idx) => {
           const Icon = item.icon;
+          const initialState = prefersReducedMotion
+            ? { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }
+            : getFanInitial(idx, isDesktop);
           return (
-            <StudioCard
+            <motion.div
               key={item.name}
-              withGrid={item.featured}
+              initial={initialState}
+              whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : {
+                      duration: 0.85,
+                      delay: idx === 1 ? 0 : 0.14,
+                      ease: FAN_EASE,
+                    }
+              }
+              style={{ transformOrigin: "bottom center" }}
               className={cn(
-                "flex flex-col p-6 sm:p-7",
-                item.featured &&
-                  "border-[#2563eb]/45 dark:border-[#8db9f0]/40 dark:bg-white/[0.045]"
+                "flex",
+                item.featured ? "relative z-20" : "relative z-10"
               )}
             >
+              <StudioCard
+                withGrid={item.featured}
+                className={cn(
+                  "flex w-full flex-col p-6 sm:p-7",
+                  item.featured &&
+                    "border-[#2563eb]/45 dark:border-[#8db9f0]/40 dark:bg-white/[0.045]"
+                )}
+              >
               <div className="flex h-full flex-col">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-[family-name:var(--font-outfit)] text-lg font-bold text-[var(--foreground)] dark:text-white">
@@ -164,7 +220,8 @@ export function LandingPricing() {
                   )}
                 </div>
               </div>
-            </StudioCard>
+              </StudioCard>
+            </motion.div>
           );
         })}
       </div>
