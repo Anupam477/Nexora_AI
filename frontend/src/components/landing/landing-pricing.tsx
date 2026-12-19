@@ -75,7 +75,7 @@ const USE_CASES = [
 interface FanCardProps {
   item: (typeof USE_CASES)[number];
   index: number;
-  progress: MotionValue<number>;
+  sectionProgress: MotionValue<number>;
   isDesktop: boolean;
   prefersReducedMotion: boolean;
 }
@@ -83,35 +83,48 @@ interface FanCardProps {
 function FanCard({
   item,
   index,
-  progress,
+  sectionProgress,
   isDesktop,
   prefersReducedMotion,
 }: FanCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: cardScroll } = useScroll({
+    target: cardRef,
+    offset: ["start 94%", "end 8%"],
+  });
+  const cardProgress = useSpring(cardScroll, {
+    stiffness: 58,
+    damping: 24,
+    mass: 0.9,
+  });
+  const activeProgress = isDesktop ? sectionProgress : cardProgress;
+
   const Icon = item.icon;
   const startX = !isDesktop ? "0%" : index === 0 ? "76%" : index === 2 ? "-76%" : "0%";
-  const startY = index === 1 ? 24 : 42;
+  const startY = index === 1 ? 24 : 38;
   const startRotate = !isDesktop
     ? index === 0
-      ? -3
+      ? -2
       : index === 2
-        ? 3
+        ? 2
         : 0
     : index === 0
       ? -12
       : index === 2
         ? 12
         : 0;
-  const startScale = index === 1 ? 0.93 : 0.88;
-  const startOpacity = index === 1 ? 0.45 : 0.15;
+  const startScale = isDesktop ? (index === 1 ? 0.93 : 0.88) : 0.95;
+  const startOpacity = isDesktop ? (index === 1 ? 0.45 : 0.15) : 0.35;
 
-  const x = useTransform(progress, [0, 0.36, 0.64, 1], [startX, "0%", "0%", startX]);
-  const y = useTransform(progress, [0, 0.36, 0.64, 1], [startY, 0, 0, startY]);
-  const rotate = useTransform(progress, [0, 0.36, 0.64, 1], [startRotate, 0, 0, -startRotate]);
-  const scale = useTransform(progress, [0, 0.36, 0.64, 1], [startScale, 1, 1, startScale]);
-  const opacity = useTransform(progress, [0, 0.32, 0.68, 1], [startOpacity, 1, 1, startOpacity]);
+  const x = useTransform(activeProgress, [0, 0.36, 0.64, 1], [startX, "0%", "0%", startX]);
+  const y = useTransform(activeProgress, [0, 0.36, 0.64, 1], [startY, 0, 0, startY]);
+  const rotate = useTransform(activeProgress, [0, 0.36, 0.64, 1], [startRotate, 0, 0, -startRotate]);
+  const scale = useTransform(activeProgress, [0, 0.36, 0.64, 1], [startScale, 1, 1, startScale]);
+  const opacity = useTransform(activeProgress, [0, 0.28, 0.72, 1], [startOpacity, 1, 1, startOpacity]);
 
   return (
     <motion.div
+      ref={cardRef}
       style={
         prefersReducedMotion
           ? undefined
@@ -125,14 +138,14 @@ function FanCard({
             }
       }
       className={cn(
-        "flex will-change-transform",
+        "flex touch-pan-y will-change-transform",
         item.featured ? "relative z-20" : "relative z-10"
       )}
     >
       <StudioCard
         withGrid={item.featured}
         className={cn(
-          "flex w-full flex-col p-6 sm:p-7",
+          "flex w-full flex-col p-5 sm:p-6 lg:p-7",
           item.featured &&
             "border-[#2563eb]/45 dark:border-[#8db9f0]/40 dark:bg-white/[0.045]"
         )}
@@ -259,7 +272,7 @@ export function LandingPricing() {
             key={item.name}
             item={item}
             index={idx}
-            progress={smoothProgress}
+            sectionProgress={smoothProgress}
             isDesktop={isDesktop}
             prefersReducedMotion={prefersReducedMotion}
           />
