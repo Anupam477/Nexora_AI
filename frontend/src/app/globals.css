@@ -101,6 +101,16 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Prevent native smooth-scroll CSS from fighting Lenis RAF smoothing */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
